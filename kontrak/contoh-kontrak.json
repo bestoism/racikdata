@@ -1,0 +1,106 @@
+{
+  "nama": "Data pelanggan",
+  "versi": "1.0.0",
+  "status": "aktif",
+  "tabel": {
+    "min_baris": 1
+  },
+  "kolom": [
+    {
+      "nama": "id_pelanggan",
+      "tipe": "teks",
+      "wajib": true,
+      "unik": true,
+      "data_pribadi": false,
+      "tingkat": "tolak"
+    },
+    {
+      "nama": "tanggal_daftar",
+      "tipe": "tanggal",
+      "wajib": true,
+      "unik": false,
+      "data_pribadi": false,
+      "tingkat": "tolak"
+    },
+    {
+      "nama": "kota",
+      "tipe": "kategori",
+      "wajib": true,
+      "unik": false,
+      "data_pribadi": false,
+      "tingkat": "tolak",
+      "nilai_sah": [
+        "Bandung",
+        "Jakarta",
+        "Medan",
+        "Surabaya"
+      ]
+    },
+    {
+      "nama": "paket",
+      "tipe": "kategori",
+      "wajib": true,
+      "unik": false,
+      "data_pribadi": false,
+      "tingkat": "tolak",
+      "nilai_sah": [
+        "Dasar",
+        "Plus",
+        "Pro"
+      ]
+    },
+    {
+      "nama": "lama_bulan",
+      "tipe": "bilangan_bulat",
+      "wajib": true,
+      "unik": false,
+      "data_pribadi": false,
+      "tingkat": "tolak",
+      "min": 0,
+      "maks": 120
+    },
+    {
+      "nama": "biaya_ribu",
+      "tipe": "desimal",
+      "wajib": false,
+      "unik": false,
+      "data_pribadi": false,
+      "tingkat": "tolak",
+      "min": 0
+    },
+    {
+      "nama": "jumlah_keluhan",
+      "tipe": "bilangan_bulat",
+      "wajib": true,
+      "unik": false,
+      "data_pribadi": false,
+      "tingkat": "tolak",
+      "min": 0
+    },
+    {
+      "nama": "alasan_berhenti",
+      "tipe": "kategori",
+      "wajib": true,
+      "unik": false,
+      "data_pribadi": false,
+      "tingkat": "tolak",
+      "nilai_sah": [
+        "harga",
+        "layanan",
+        "tidak ada"
+      ]
+    },
+    {
+      "nama": "berhenti",
+      "tipe": "kategori",
+      "wajib": true,
+      "unik": false,
+      "data_pribadi": false,
+      "tingkat": "tolak",
+      "nilai_sah": [
+        "tidak",
+        "ya"
+      ]
+    }
+  ]
+}

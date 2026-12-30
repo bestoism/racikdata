@@ -1,0 +1,66 @@
+apiVersion: v3.1.0
+kind: DataContract
+id: contoh-pelanggan
+name: Data pelanggan
+version: 1.0.0
+status: active
+schema:
+- name: data
+  logicalType: object
+  physicalType: file
+  properties:
+  - name: id_pelanggan
+    logicalType: string
+    required: true
+    unique: true
+  - name: tanggal_daftar
+    logicalType: date
+    required: true
+    unique: false
+  - name: kota
+    logicalType: string
+    required: true
+    unique: false
+    quality:
+    - type: text
+      description: 'Nilai sah: Bandung, Jakarta, Medan, Surabaya'
+  - name: paket
+    logicalType: string
+    required: true
+    unique: false
+    quality:
+    - type: text
+      description: 'Nilai sah: Dasar, Plus, Pro'
+  - name: lama_bulan
+    logicalType: integer
+    required: true
+    unique: false
+    logicalTypeOptions:
+      minimum: 0
+      maximum: 120
+  - name: biaya_ribu
+    logicalType: number
+    required: false
+    unique: false
+    logicalTypeOptions:
+      minimum: 0
+  - name: jumlah_keluhan
+    logicalType: integer
+    required: true
+    unique: false
+    logicalTypeOptions:
+      minimum: 0
+  - name: alasan_berhenti
+    logicalType: string
+    required: true
+    unique: false
+    quality:
+    - type: text
+      description: 'Nilai sah: harga, layanan, tidak ada'
+  - name: berhenti
+    logicalType: string
+    required: true
+    unique: false
+    quality:
+    - type: text
+      description: 'Nilai sah: tidak, ya'

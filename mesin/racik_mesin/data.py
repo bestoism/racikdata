@@ -1,0 +1,90 @@
+"""Membaca CSV dan membuat profil data."""
+from __future__ import annotations
+
+import csv
+import io
+import warnings
+
+import pandas as pd
+
+BATAS_BARIS = 50_000
+BATAS_KOLOM = 200
+TIPE = ("teks", "bilangan_bulat", "desimal", "tanggal", "boolean", "kategori")
+
+
+class DataTidakSah(ValueError):
+    """Kesalahan yang pesannya aman ditampilkan ke pengguna."""
+
+
+def baca_csv(isi: bytes, desimal: str = ".") -> pd.DataFrame:
+    if not isi.strip():
+        raise DataTidakSah("File kosong.")
+    for enc in ("utf-8-sig", "cp1252"):
+        try:
+            teks = isi.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        raise DataTidakSah("Encoding file tidak dikenali. Simpan ulang sebagai CSV UTF-8.")
+    try:
+        pemisah = csv.Sniffer().sniff(teks[:20_000], delimiters=",;\t|").delimiter
+    except csv.Error:
+        pemisah = ","
+    try:
+        df = pd.read_csv(io.StringIO(teks), sep=pemisah, decimal=desimal)
+    except (pd.errors.ParserError, pd.errors.EmptyDataError) as e:
+        raise DataTidakSah(f"CSV tidak bisa dibaca: {e}") from e
+    df.columns = [str(c).strip() for c in df.columns]
+    if df.columns.duplicated().any():
+        raise DataTidakSah("Ada nama kolom yang sama.")
+    if df.empty:
+        raise DataTidakSah("File hanya berisi judul kolom, tidak ada baris data.")
+    if len(df) > BATAS_BARIS:
+        raise DataTidakSah(f"Maksimal {BATAS_BARIS} baris, file ini {len(df)} baris.")
+    if df.shape[1] > BATAS_KOLOM:
+        raise DataTidakSah(f"Maksimal {BATAS_KOLOM} kolom, file ini {df.shape[1]} kolom.")
+    return df
+
+
+def tebak_tipe(s: pd.Series) -> str:
+    isi = s.dropna()
+    if isi.empty:
+        return "teks"
+    if pd.api.types.is_bool_dtype(isi):
+        return "boolean"
+    if pd.api.types.is_integer_dtype(isi):
+        return "bilangan_bulat"
+    if pd.api.types.is_float_dtype(isi):
+        # kolom bulat yang punya data kosong terbaca float oleh pandas
+        return "bilangan_bulat" if (isi % 1 == 0).all() else "desimal"
+    teks = isi.astype(str)
+    if teks.str.match(r"^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}").mean() > 0.9:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            if pd.to_datetime(teks, errors="coerce").notna().mean() > 0.9:
+                return "tanggal"
+    return "kategori" if teks.nunique() <= max(20, 0.05 * len(teks)) else "teks"
+
+
+def profil(df: pd.DataFrame) -> dict:
+    kolom = []
+    for c in df.columns:
+        s, tipe = df[c], tebak_tipe(df[c])
+        k = {
+            "nama": c, "tipe": tipe, "kosong": int(s.isna().sum()),
+            "kosong_persen": round(float(s.isna().mean() * 100), 2),
+            "unik": int(s.nunique()),
+        }
+        if tipe in ("bilangan_bulat", "desimal"):
+            q1, q2, q3 = (float(v) for v in s.quantile([0.25, 0.5, 0.75]))
+            jarak = 1.5 * (q3 - q1)
+            k |= {
+                "min": float(s.min()), "maks": float(s.max()), "rata_rata": float(s.mean()),
+                "median": q2, "pencilan": int(((s < q1 - jarak) | (s > q3 + jarak)).sum()),
+            }
+        else:
+            k["teratas"] = {str(a): int(b) for a, b in s.value_counts().head(5).items()}
+        kolom.append(k)
+    return {"baris": len(df), "jumlah_kolom": df.shape[1],
+            "duplikat": int(df.duplicated().sum()), "kolom": kolom}

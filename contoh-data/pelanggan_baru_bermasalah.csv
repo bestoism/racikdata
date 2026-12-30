@@ -1,0 +1,51 @@
+id_pelanggan,tanggal_daftar,kota,paket,lama_bulan,biaya_ribu,jumlah_keluhan,alasan_berhenti
+P09000,2025-05-01,Bandung,Dasar,56,203.7,6,layanan
+P09001,2025-04-15,Surabaya,Plus,37,186.6,1,tidak ada
+P09002,2026-02-13,Medan,Plus,41,239.7,0,tidak ada
+P09003,2026-01-09,Surabaya,Premium,53,133.7,1,tidak ada
+P09004,2025-09-27,Medan,Pro,35,176.6,1,tidak ada
+P09005,2026-05-16,Jakarta,Dasar,46,223.9,1,tidak ada
+P09006,2025-05-22,Surabaya,Pro,50,215.0,0,tidak ada
+P09007,2026-06-21,Bandung,Dasar,-4,244.3,3,harga
+P09008,2025-01-30,Medan,Dasar,4,203.8,2,harga
+P09000,2026-06-19,Bandung,Dasar,18,161.4,2,harga
+P09010,2026-01-02,Medan,Plus,17,201.7,2,harga
+P09011,2025-02-04,Bandung,Dasar,52,119.8,1,tidak ada
+P09012,2025-04-21,Medan,Plus,54,81.6,1,tidak ada
+P09013,2026-08-05,Jakarta,Dasar,1,,1,layanan
+P09014,2025-12-16,Bandung,Plus,30,176.7,2,harga
+P09015,2025-12-02,Surabaya,Pro,49,198.5,2,tidak ada
+P09016,2025-09-15,Bandung,Dasar,8,78.1,2,layanan
+P09017,2026-04-09,Surabaya,Dasar,48,158.1,2,tidak ada
+P09018,2025-09-01,Jakarta,Pro,8,144.0,3,layanan
+P09019,2025-04-01,Surabaya,Pro,28,128.1,2,tidak ada
+P09020,2026-06-17,Surabaya,Pro,49,44.7,1,tidak ada
+P09021,2025-04-27,Medan,Dasar,18,159.9,0,layanan
+P09022,2025-02-23,Surabaya,Plus,21,233.8,0,harga
+P09023,2026-06-05,Medan,Dasar,17,202.9,0,tidak ada
+P09024,2025-12-03,Bandung,Dasar,43,143.9,0,tidak ada
+P09025,2026-02-28,Bandung,Plus,16,179.1,1,layanan
+P09026,2025-09-06,Medan,Dasar,59,225.4,1,tidak ada
+P09027,2026-03-17,Bandung,Dasar,27,,1,tidak ada
+P09028,2025-04-01,Medan,Dasar,29,172.5,1,layanan
+P09029,2026-03-18,Bandung,Dasar,30,212.6,1,tidak ada
+P09030,2025-08-26,Surabaya,Dasar,35,220.9,1,harga
+P09031,2026-07-17,Medan,Plus,33,282.0,2,harga
+P09032,2026-06-05,Bandung,Dasar,31,,2,layanan
+P09033,2025-12-13,Surabaya,Pro,59,198.8,4,harga
+P09034,2025-04-29,Surabaya,Pro,48,198.1,3,layanan
+P09035,2026-01-02,Medan,Pro,47,227.2,1,tidak ada
+P09036,2026-02-12,Bandung,Plus,42,147.6,1,harga
+P09037,2026-07-29,Bandung,Dasar,37,177.6,4,harga
+P09038,2025-06-11,Jakarta,Dasar,21,234.4,2,layanan
+P09039,2025-12-19,Jakarta,Dasar,59,297.4,0,tidak ada
+P09040,2025-11-08,Bandung,Dasar,28,170.4,2,layanan
+P09041,2026-02-11,Jakarta,Dasar,13,177.1,0,harga
+P09042,2025-11-27,Bandung,Pro,50,191.9,2,tidak ada
+P09043,2025-03-13,Surabaya,Pro,10,260.6,1,layanan
+P09044,2025-02-12,Medan,Plus,51,178.2,0,tidak ada
+P09045,2026-03-18,Bandung,Dasar,37,268.2,2,harga
+P09046,2026-04-30,Surabaya,Pro,7,122.0,1,tidak ada
+P09047,2026-08-20,Medan,Pro,3,168.8,2,harga
+P09048,2025-08-16,Bandung,Dasar,27,168.1,3,layanan
+P09049,2025-04-16,Medan,Dasar,3,227.2,0,harga

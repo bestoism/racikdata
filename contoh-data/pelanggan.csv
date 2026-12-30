@@ -1,0 +1,1201 @@
+id_pelanggan,tanggal_daftar,kota,paket,lama_bulan,biaya_ribu,jumlah_keluhan,alasan_berhenti,berhenti
+P00000,2025-05-01,Bandung,Dasar,56,203.7,6,layanan,ya
+P00001,2025-04-15,Surabaya,Plus,37,186.6,1,tidak ada,tidak
+P00002,2026-02-13,Medan,Plus,41,239.7,0,tidak ada,tidak
+P00003,2026-01-09,Surabaya,Dasar,53,133.7,1,tidak ada,tidak
+P00004,2025-09-27,Medan,Pro,35,176.6,1,tidak ada,tidak
+P00005,2026-05-16,Jakarta,Dasar,46,223.9,1,tidak ada,tidak
+P00006,2025-05-22,Surabaya,Pro,50,215.0,0,tidak ada,tidak
+P00007,2026-06-21,Bandung,Dasar,14,244.3,3,harga,ya
+P00008,2025-01-30,Medan,Dasar,4,203.8,2,harga,ya
+P00009,2026-06-19,Bandung,Dasar,18,161.4,2,harga,ya
+P00010,2026-01-02,Medan,Plus,17,201.7,2,harga,ya
+P00011,2025-02-04,Bandung,Dasar,52,119.8,1,tidak ada,tidak
+P00012,2025-04-21,Medan,Plus,54,81.6,1,tidak ada,tidak
+P00013,2026-08-05,Jakarta,Dasar,1,,1,layanan,ya
+P00014,2025-12-16,Bandung,Plus,30,176.7,2,harga,ya
+P00015,2025-12-02,Surabaya,Pro,49,198.5,2,tidak ada,tidak
+P00016,2025-09-15,Bandung,Dasar,8,78.1,2,layanan,ya
+P00017,2026-04-09,Surabaya,Dasar,48,158.1,2,tidak ada,tidak
+P00018,2025-09-01,Jakarta,Pro,8,144.0,3,layanan,ya
+P00019,2025-04-01,Surabaya,Pro,28,128.1,2,tidak ada,tidak
+P00020,2026-06-17,Surabaya,Pro,49,44.7,1,tidak ada,tidak
+P00021,2025-04-27,Medan,Dasar,18,159.9,0,layanan,ya
+P00022,2025-02-23,Surabaya,Plus,21,233.8,0,harga,ya
+P00023,2026-06-05,Medan,Dasar,17,202.9,0,tidak ada,tidak
+P00024,2025-12-03,Bandung,Dasar,43,143.9,0,tidak ada,tidak
+P00025,2026-02-28,Bandung,Plus,16,179.1,1,layanan,ya
+P00026,2025-09-06,Medan,Dasar,59,225.4,1,tidak ada,tidak
+P00027,2026-03-17,Bandung,Dasar,27,,1,tidak ada,tidak
+P00028,2025-04-01,Medan,Dasar,29,172.5,1,layanan,ya
+P00029,2026-03-18,Bandung,Dasar,30,212.6,1,tidak ada,tidak
+P00030,2025-08-26,Surabaya,Dasar,35,220.9,1,harga,ya
+P00031,2026-07-17,Medan,Plus,33,282.0,2,harga,ya
+P00032,2026-06-05,Bandung,Dasar,31,,2,layanan,ya
+P00033,2025-12-13,Surabaya,Pro,59,198.8,4,harga,ya
+P00034,2025-04-29,Surabaya,Pro,48,198.1,3,layanan,ya
+P00035,2026-01-02,Medan,Pro,47,227.2,1,tidak ada,tidak
+P00036,2026-02-12,Bandung,Plus,42,147.6,1,harga,ya
+P00037,2026-07-29,Bandung,Dasar,37,177.6,4,harga,ya
+P00038,2025-06-11,Jakarta,Dasar,21,234.4,2,layanan,ya
+P00039,2025-12-19,Jakarta,Dasar,59,297.4,0,tidak ada,tidak
+P00040,2025-11-08,Bandung,Dasar,28,170.4,2,layanan,ya
+P00041,2026-02-11,Jakarta,Dasar,13,177.1,0,harga,ya
+P00042,2025-11-27,Bandung,Pro,50,191.9,2,tidak ada,tidak
+P00043,2025-03-13,Surabaya,Pro,10,260.6,1,layanan,ya
+P00044,2025-02-12,Medan,Plus,51,178.2,0,tidak ada,tidak
+P00045,2026-03-18,Bandung,Dasar,37,268.2,2,harga,ya
+P00046,2026-04-30,Surabaya,Pro,7,122.0,1,tidak ada,tidak
+P00047,2026-08-20,Medan,Pro,3,168.8,2,harga,ya
+P00048,2025-08-16,Bandung,Dasar,27,168.1,3,layanan,ya
+P00049,2025-04-16,Medan,Dasar,3,227.2,0,harga,ya
+P00050,2025-05-06,Medan,Dasar,9,242.7,0,layanan,ya
+P00051,2025-03-12,Surabaya,Dasar,31,89.4,1,harga,ya
+P00052,2025-05-05,Bandung,Pro,58,,1,tidak ada,tidak
+P00053,2025-09-28,Surabaya,Dasar,28,200.2,0,layanan,ya
+P00054,2026-08-15,Bandung,Dasar,48,140.5,2,tidak ada,tidak
+P00055,2025-05-19,Jakarta,Dasar,55,88.7,0,tidak ada,tidak
+P00056,2026-07-20,Medan,Pro,49,242.3,3,tidak ada,tidak
+P00057,2025-07-24,Surabaya,Dasar,38,209.6,1,layanan,ya
+P00058,2025-10-09,Bandung,Plus,27,209.6,0,tidak ada,tidak
+P00059,2026-05-25,Surabaya,Dasar,31,151.5,1,tidak ada,tidak
+P00060,2025-06-12,Medan,Plus,16,241.7,0,tidak ada,tidak
+P00061,2026-06-02,Bandung,Pro,30,165.6,1,tidak ada,tidak
+P00062,2026-03-01,Bandung,Pro,23,245.8,1,harga,ya
+P00063,2025-05-15,Jakarta,Pro,15,125.3,4,harga,ya
+P00064,2025-02-01,Surabaya,Dasar,59,,2,layanan,ya
+P00065,2025-01-12,Bandung,Dasar,1,192.3,2,tidak ada,tidak
+P00066,2026-05-31,Surabaya,Dasar,6,137.9,2,harga,ya
+P00067,2025-03-24,Jakarta,Dasar,12,220.5,1,harga,ya
+P00068,2025-01-04,Surabaya,Dasar,58,195.6,0,tidak ada,tidak
+P00069,2026-04-22,Medan,Plus,41,124.6,0,tidak ada,tidak
+P00070,2025-01-30,Bandung,Dasar,53,184.4,0,tidak ada,tidak
+P00071,2025-11-27,Bandung,Dasar,12,158.9,1,layanan,ya
+P00072,2025-07-20,Bandung,Plus,43,234.9,0,tidak ada,tidak
+P00073,2026-01-18,Surabaya,Plus,22,142.0,2,harga,ya
+P00074,2025-10-01,Medan,Pro,29,153.6,1,tidak ada,tidak
+P00075,2025-12-25,Medan,Dasar,1,252.7,1,harga,ya
+P00076,2025-01-04,Bandung,Dasar,37,314.3,0,tidak ada,tidak
+P00077,2025-09-22,Jakarta,Pro,49,299.9,0,tidak ada,tidak
+P00078,2025-06-21,Jakarta,Dasar,40,183.8,3,layanan,ya
+P00079,2026-04-20,Jakarta,Plus,10,193.1,2,layanan,ya
+P00080,2026-08-14,Medan,Dasar,32,272.0,1,layanan,ya
+P00081,2025-08-02,Jakarta,Dasar,16,172.5,0,harga,ya
+P00082,2026-04-10,Medan,Plus,57,121.4,3,tidak ada,tidak
+P00083,2025-05-10,Jakarta,Plus,52,187.0,2,tidak ada,tidak
+P00084,2025-02-05,Medan,Plus,11,207.1,1,layanan,ya
+P00085,2026-03-14,Jakarta,Plus,31,,3,harga,ya
+P00086,2026-06-11,Jakarta,Plus,56,81.2,1,tidak ada,tidak
+P00087,2026-06-20,Jakarta,Dasar,50,93.8,0,tidak ada,tidak
+P00088,2025-10-07,Jakarta,Dasar,42,219.9,0,tidak ada,tidak
+P00089,2026-06-20,Surabaya,Dasar,38,134.5,1,tidak ada,tidak
+P00090,2026-08-17,Jakarta,Plus,3,171.5,1,harga,ya
+P00091,2025-03-12,Medan,Dasar,44,192.8,0,tidak ada,tidak
+P00092,2025-07-12,Surabaya,Dasar,28,217.1,1,harga,ya
+P00093,2025-02-10,Surabaya,Dasar,6,159.9,1,harga,ya
+P00094,2025-07-05,Jakarta,Dasar,15,209.9,0,harga,ya
+P00095,2025-06-19,Jakarta,Dasar,32,126.6,1,tidak ada,tidak
+P00096,2026-02-12,Medan,Pro,43,158.3,0,tidak ada,tidak
+P00097,2026-06-19,Jakarta,Pro,30,118.5,3,layanan,ya
+P00098,2025-10-20,Medan,Dasar,37,247.9,0,harga,ya
+P00099,2025-01-30,Surabaya,Dasar,52,178.4,0,tidak ada,tidak
+P00100,2025-06-15,Bandung,Dasar,41,135.6,0,tidak ada,tidak
+P00101,2025-12-18,Surabaya,Dasar,22,158.9,1,tidak ada,tidak
+P00102,2025-11-11,Medan,Dasar,38,166.7,2,harga,ya
+P00103,2025-12-07,Jakarta,Dasar,36,222.0,0,tidak ada,tidak
+P00104,2026-01-18,Bandung,Dasar,7,84.3,2,harga,ya
+P00105,2026-08-17,Bandung,Dasar,4,117.8,1,harga,ya
+P00106,2025-07-07,Jakarta,Plus,39,157.3,1,tidak ada,tidak
+P00107,2026-02-20,Bandung,Dasar,23,331.9,1,harga,ya
+P00108,2026-05-10,Bandung,Pro,36,237.3,0,tidak ada,tidak
+P00109,2026-08-10,Jakarta,Pro,20,173.3,2,harga,ya
+P00110,2026-03-26,Bandung,Dasar,14,222.7,2,harga,ya
+P00111,2025-01-08,Bandung,Plus,9,303.4,1,layanan,ya
+P00112,2026-03-28,Medan,Pro,23,166.0,0,harga,ya
+P00113,2026-06-17,Bandung,Dasar,49,158.0,1,tidak ada,tidak
+P00114,2026-02-01,Jakarta,Plus,24,252.7,0,tidak ada,tidak
+P00115,2026-06-11,Jakarta,Dasar,23,209.7,2,layanan,ya
+P00116,2025-05-19,Jakarta,Dasar,34,220.3,1,layanan,ya
+P00117,2026-04-24,Surabaya,Dasar,58,149.5,1,tidak ada,tidak
+P00118,2026-02-28,Surabaya,Dasar,24,295.5,1,harga,ya
+P00119,2025-08-14,Bandung,Plus,35,282.6,2,harga,ya
+P00120,2025-04-15,Medan,Dasar,26,214.0,3,harga,ya
+P00121,2025-08-04,Jakarta,Dasar,36,221.1,2,layanan,ya
+P00122,2025-03-27,Medan,Pro,27,58.4,1,tidak ada,tidak
+P00123,2026-01-13,Medan,Dasar,38,218.3,2,harga,ya
+P00124,2025-10-30,Surabaya,Dasar,33,168.4,2,tidak ada,tidak
+P00125,2025-08-18,Surabaya,Pro,40,206.0,2,tidak ada,tidak
+P00126,2025-04-14,Medan,Plus,57,220.9,2,tidak ada,tidak
+P00127,2025-10-14,Bandung,Plus,9,159.5,1,tidak ada,tidak
+P00128,2025-03-18,Jakarta,Dasar,34,78.6,0,tidak ada,tidak
+P00129,2026-01-28,Jakarta,Plus,26,202.1,3,tidak ada,tidak
+P00130,2025-12-22,Surabaya,Dasar,22,135.5,1,tidak ada,tidak
+P00131,2026-01-15,Surabaya,Plus,15,160.2,1,layanan,ya
+P00132,2026-08-09,Bandung,Dasar,4,143.7,1,layanan,ya
+P00133,2025-04-10,Medan,Dasar,24,159.5,1,layanan,ya
+P00134,2025-02-03,Jakarta,Pro,49,41.4,0,tidak ada,tidak
+P00135,2025-01-04,Surabaya,Plus,6,253.0,0,harga,ya
+P00136,2025-09-24,Jakarta,Pro,24,195.2,0,tidak ada,tidak
+P00137,2025-03-23,Medan,Dasar,58,246.7,3,harga,ya
+P00138,2025-02-24,Medan,Dasar,57,298.8,0,tidak ada,tidak
+P00139,2026-04-13,Medan,Dasar,13,181.4,2,harga,ya
+P00140,2025-11-20,Bandung,Dasar,1,71.9,1,layanan,ya
+P00141,2025-10-16,Medan,Dasar,40,126.4,0,tidak ada,tidak
+P00142,2025-12-11,Bandung,Dasar,1,107.6,1,layanan,ya
+P00143,2026-08-13,Surabaya,Dasar,18,149.9,1,layanan,ya
+P00144,2025-10-22,Bandung,Dasar,30,184.8,1,layanan,ya
+P00145,2025-11-29,Surabaya,Pro,52,59.9,1,tidak ada,tidak
+P00146,2025-01-24,Medan,Dasar,6,200.5,1,harga,ya
+P00147,2026-07-07,Surabaya,Pro,40,89.4,2,tidak ada,tidak
+P00148,2026-02-25,Bandung,Dasar,32,197.8,1,layanan,ya
+P00149,2026-03-04,Jakarta,Dasar,8,173.4,1,harga,ya
+P00150,2025-11-01,Surabaya,Pro,50,161.2,4,layanan,ya
+P00151,2025-01-11,Medan,Dasar,50,175.6,1,tidak ada,tidak
+P00152,2025-12-10,Bandung,Dasar,29,147.6,2,harga,ya
+P00153,2025-04-06,Bandung,Plus,56,143.3,0,tidak ada,tidak
+P00154,2026-02-05,Medan,Dasar,36,79.0,2,harga,ya
+P00155,2025-03-15,Surabaya,Dasar,54,178.2,1,tidak ada,tidak
+P00156,2026-06-28,Medan,Plus,57,290.7,3,tidak ada,tidak
+P00157,2026-03-29,Surabaya,Plus,34,298.8,0,harga,ya
+P00158,2025-09-18,Surabaya,Dasar,17,,0,layanan,ya
+P00159,2025-04-13,Bandung,Plus,9,222.3,3,layanan,ya
+P00160,2026-07-02,Surabaya,Dasar,34,139.4,1,tidak ada,tidak
+P00161,2026-05-31,Bandung,Pro,12,266.6,2,tidak ada,tidak
+P00162,2025-04-16,Medan,Dasar,45,176.6,4,harga,ya
+P00163,2025-05-28,Surabaya,Dasar,55,175.9,1,tidak ada,tidak
+P00164,2025-09-30,Surabaya,Plus,15,162.5,2,layanan,ya
+P00165,2026-03-14,Bandung,Dasar,33,,1,tidak ada,tidak
+P00166,2025-04-17,Jakarta,Pro,3,153.9,0,tidak ada,tidak
+P00167,2026-08-06,Surabaya,Pro,11,175.0,0,tidak ada,tidak
+P00168,2025-08-12,Bandung,Dasar,23,114.9,1,harga,ya
+P00169,2025-12-19,Jakarta,Plus,53,157.6,0,tidak ada,tidak
+P00170,2026-06-27,Bandung,Dasar,58,316.8,0,tidak ada,tidak
+P00171,2025-03-15,Surabaya,Pro,38,175.8,0,tidak ada,tidak
+P00172,2026-08-09,Bandung,Dasar,35,165.7,1,tidak ada,tidak
+P00173,2025-07-30,Medan,Dasar,34,,1,tidak ada,tidak
+P00174,2025-10-11,Surabaya,Dasar,4,222.5,0,tidak ada,tidak
+P00175,2025-02-24,Jakarta,Dasar,23,113.2,0,tidak ada,tidak
+P00176,2025-06-15,Surabaya,Dasar,59,167.6,3,layanan,ya
+P00177,2026-04-23,Bandung,Pro,25,235.1,2,tidak ada,tidak
+P00178,2025-07-13,Jakarta,Plus,13,196.2,3,harga,ya
+P00179,2026-07-20,Surabaya,Plus,15,187.3,0,tidak ada,tidak
+P00180,2026-06-25,Jakarta,Plus,43,273.2,3,layanan,ya
+P00181,2025-11-16,Jakarta,Dasar,3,139.3,2,harga,ya
+P00182,2025-09-21,Surabaya,Pro,58,185.0,1,tidak ada,tidak
+P00183,2025-04-13,Bandung,Plus,52,148.8,0,tidak ada,tidak
+P00184,2025-04-30,Jakarta,Dasar,34,269.4,0,layanan,ya
+P00185,2026-07-03,Bandung,Dasar,28,62.9,0,tidak ada,tidak
+P00186,2026-05-16,Medan,Dasar,45,139.8,1,harga,ya
+P00187,2025-01-14,Medan,Dasar,33,148.3,2,tidak ada,tidak
+P00188,2025-11-02,Jakarta,Dasar,29,219.8,1,layanan,ya
+P00189,2026-08-17,Surabaya,Dasar,20,216.4,3,harga,ya
+P00190,2025-09-14,Jakarta,Pro,27,263.7,3,layanan,ya
+P00191,2026-01-05,Surabaya,Dasar,45,85.6,0,tidak ada,tidak
+P00192,2026-06-26,Medan,Plus,4,225.0,3,harga,ya
+P00193,2025-03-03,Jakarta,Dasar,2,162.4,1,layanan,ya
+P00194,2026-03-24,Medan,Plus,43,140.1,1,tidak ada,tidak
+P00195,2025-11-16,Jakarta,Plus,22,212.4,0,tidak ada,tidak
+P00196,2025-01-09,Surabaya,Dasar,48,124.8,1,tidak ada,tidak
+P00197,2026-02-11,Medan,Pro,2,55.4,1,layanan,ya
+P00198,2026-08-03,Surabaya,Dasar,54,157.8,1,tidak ada,tidak
+P00199,2026-01-31,Jakarta,Dasar,8,90.1,1,layanan,ya
+P00200,2025-09-30,Medan,Plus,25,141.1,3,harga,ya
+P00201,2025-07-26,Jakarta,Dasar,58,202.3,3,tidak ada,tidak
+P00202,2025-04-18,Medan,Pro,7,198.7,0,layanan,ya
+P00203,2026-02-03,Bandung,Dasar,39,275.2,0,tidak ada,tidak
+P00204,2026-07-01,Surabaya,Dasar,43,168.0,2,layanan,ya
+P00205,2025-05-28,Bandung,Plus,26,88.0,0,tidak ada,tidak
+P00206,2025-09-09,Surabaya,Pro,5,134.6,1,layanan,ya
+P00207,2026-03-29,Jakarta,Pro,31,124.8,1,tidak ada,tidak
+P00208,2026-02-15,Surabaya,Dasar,26,106.9,1,tidak ada,tidak
+P00209,2025-11-28,Surabaya,Plus,52,206.1,1,tidak ada,tidak
+P00210,2026-03-27,Surabaya,Dasar,41,141.3,2,tidak ada,tidak
+P00211,2026-08-23,Bandung,Plus,21,61.4,2,harga,ya
+P00212,2025-04-27,Surabaya,Dasar,4,221.8,1,layanan,ya
+P00213,2025-02-28,Surabaya,Pro,35,173.3,1,tidak ada,tidak
+P00214,2026-08-14,Surabaya,Plus,17,201.4,1,harga,ya
+P00215,2025-05-24,Medan,Dasar,41,186.3,1,layanan,ya
+P00216,2025-12-04,Medan,Dasar,51,217.9,1,tidak ada,tidak
+P00217,2026-05-28,Surabaya,Dasar,21,,0,harga,ya
+P00218,2025-02-04,Bandung,Pro,54,254.2,0,layanan,ya
+P00219,2026-01-31,Jakarta,Dasar,31,205.5,0,tidak ada,tidak
+P00220,2025-11-19,Surabaya,Plus,32,203.5,1,harga,ya
+P00221,2025-12-28,Bandung,Pro,46,,1,tidak ada,tidak
+P00222,2025-01-12,Medan,Dasar,47,92.6,0,tidak ada,tidak
+P00223,2026-01-31,Medan,Pro,54,170.1,2,tidak ada,tidak
+P00224,2026-08-11,Surabaya,Dasar,59,164.4,2,tidak ada,tidak
+P00225,2026-05-04,Jakarta,Dasar,9,192.5,0,layanan,ya
+P00226,2026-02-04,Medan,Dasar,25,98.5,1,tidak ada,tidak
+P00227,2025-03-14,Jakarta,Plus,56,278.0,0,tidak ada,tidak
+P00228,2025-08-16,Surabaya,Dasar,19,186.3,2,harga,ya
+P00229,2025-07-15,Jakarta,Pro,1,107.3,0,layanan,ya
+P00230,2026-04-25,Jakarta,Plus,34,77.5,2,tidak ada,tidak
+P00231,2026-01-12,Surabaya,Plus,45,163.1,5,harga,ya
+P00232,2026-04-22,Bandung,Dasar,44,174.6,1,layanan,ya
+P00233,2025-08-11,Jakarta,Plus,48,136.9,1,tidak ada,tidak
+P00234,2026-02-25,Jakarta,Plus,38,,0,tidak ada,tidak
+P00235,2025-08-10,Medan,Dasar,9,141.5,1,harga,ya
+P00236,2025-05-22,Bandung,Dasar,50,213.1,3,tidak ada,tidak
+P00237,2025-08-17,Medan,Pro,25,136.5,4,harga,ya
+P00238,2025-02-25,Jakarta,Pro,50,177.7,0,tidak ada,tidak
+P00239,2026-06-15,Jakarta,Dasar,49,238.7,1,tidak ada,tidak
+P00240,2026-05-29,Medan,Dasar,58,334.3,0,tidak ada,tidak
+P00241,2025-08-01,Medan,Pro,1,119.5,1,tidak ada,tidak
+P00242,2026-06-18,Jakarta,Dasar,52,152.1,0,tidak ada,tidak
+P00243,2025-06-30,Surabaya,Pro,38,129.6,1,tidak ada,tidak
+P00244,2025-07-27,Medan,Plus,29,227.1,0,layanan,ya
+P00245,2025-04-04,Bandung,Dasar,47,111.1,2,tidak ada,tidak
+P00246,2025-08-20,Jakarta,Pro,57,,0,tidak ada,tidak
+P00247,2025-10-22,Surabaya,Plus,31,178.2,0,tidak ada,tidak
+P00248,2025-08-30,Bandung,Plus,6,121.3,2,layanan,ya
+P00249,2026-07-04,Jakarta,Pro,43,122.6,1,tidak ada,tidak
+P00250,2025-06-16,Jakarta,Plus,14,151.5,1,harga,ya
+P00251,2025-12-10,Jakarta,Pro,14,54.0,0,tidak ada,tidak
+P00252,2026-07-17,Bandung,Dasar,12,93.3,0,tidak ada,tidak
+P00253,2025-08-07,Jakarta,Dasar,12,155.2,0,tidak ada,tidak
+P00254,2025-11-15,Medan,Plus,54,188.9,4,harga,ya
+P00255,2026-06-16,Medan,Dasar,22,168.9,1,layanan,ya
+P00256,2026-03-02,Surabaya,Plus,7,73.6,3,layanan,ya
+P00257,2026-02-11,Jakarta,Plus,11,152.2,1,harga,ya
+P00258,2025-12-30,Medan,Plus,24,227.9,1,harga,ya
+P00259,2025-05-27,Surabaya,Pro,21,213.4,1,harga,ya
+P00260,2025-02-23,Jakarta,Plus,19,175.3,0,tidak ada,tidak
+P00261,2025-07-21,Surabaya,Pro,56,126.8,0,tidak ada,tidak
+P00262,2025-02-13,Jakarta,Plus,52,217.9,3,layanan,ya
+P00263,2025-12-11,Bandung,Pro,34,145.3,0,tidak ada,tidak
+P00264,2025-03-30,Surabaya,Dasar,59,,2,tidak ada,tidak
+P00265,2025-12-19,Surabaya,Dasar,21,131.9,0,tidak ada,tidak
+P00266,2025-10-26,Surabaya,Plus,9,266.9,4,harga,ya
+P00267,2026-08-21,Surabaya,Dasar,17,193.2,0,tidak ada,tidak
+P00268,2026-01-12,Medan,Pro,6,249.6,3,harga,ya
+P00269,2026-07-27,Surabaya,Dasar,57,151.2,0,tidak ada,tidak
+P00270,2026-08-21,Surabaya,Plus,13,236.3,0,harga,ya
+P00271,2025-05-17,Medan,Dasar,27,143.9,2,harga,ya
+P00272,2026-06-25,Jakarta,Plus,12,170.6,2,harga,ya
+P00273,2025-11-01,Jakarta,Pro,58,329.2,1,tidak ada,tidak
+P00274,2026-03-20,Jakarta,Pro,10,226.0,0,layanan,ya
+P00275,2025-08-22,Surabaya,Dasar,31,149.9,0,tidak ada,tidak
+P00276,2025-08-19,Bandung,Dasar,57,174.9,0,tidak ada,tidak
+P00277,2025-01-10,Bandung,Plus,31,199.6,1,harga,ya
+P00278,2025-07-26,Jakarta,Dasar,54,252.6,1,tidak ada,tidak
+P00279,2025-06-02,Jakarta,Dasar,53,150.7,1,tidak ada,tidak
+P00280,2026-02-23,Surabaya,Pro,46,75.5,0,tidak ada,tidak
+P00281,2025-09-13,Bandung,Pro,44,163.2,1,tidak ada,tidak
+P00282,2025-07-27,Jakarta,Dasar,35,180.9,3,harga,ya
+P00283,2025-03-01,Medan,Plus,35,186.6,2,tidak ada,tidak
+P00284,2026-04-05,Jakarta,Pro,50,259.0,0,tidak ada,tidak
+P00285,2025-10-21,Bandung,Dasar,26,,1,layanan,ya
+P00286,2026-03-14,Jakarta,Pro,56,228.8,2,tidak ada,tidak
+P00287,2025-06-23,Bandung,Plus,52,113.9,2,tidak ada,tidak
+P00288,2025-03-13,Jakarta,Pro,23,232.1,2,layanan,ya
+P00289,2025-04-05,Medan,Dasar,25,305.8,2,harga,ya
+P00290,2026-04-28,Jakarta,Pro,43,226.4,1,tidak ada,tidak
+P00291,2026-02-07,Bandung,Pro,55,195.2,2,tidak ada,tidak
+P00292,2025-02-26,Surabaya,Dasar,6,189.2,2,layanan,ya
+P00293,2025-04-27,Jakarta,Plus,5,287.2,2,layanan,ya
+P00294,2025-07-10,Medan,Dasar,15,124.4,0,harga,ya
+P00295,2025-12-11,Medan,Plus,26,173.3,1,harga,ya
+P00296,2026-08-09,Bandung,Plus,10,207.6,1,layanan,ya
+P00297,2026-03-09,Medan,Plus,31,224.6,1,harga,ya
+P00298,2026-01-26,Surabaya,Pro,32,153.8,3,layanan,ya
+P00299,2025-07-15,Bandung,Dasar,57,198.4,0,tidak ada,tidak
+P00300,2026-05-29,Jakarta,Dasar,45,163.3,5,layanan,ya
+P00301,2026-07-21,Jakarta,Pro,15,187.2,1,tidak ada,tidak
+P00302,2026-07-11,Medan,Dasar,47,172.1,1,tidak ada,tidak
+P00303,2026-04-26,Jakarta,Dasar,48,111.5,1,tidak ada,tidak
+P00304,2025-06-08,Bandung,Dasar,41,178.7,0,tidak ada,tidak
+P00305,2025-01-28,Surabaya,Plus,40,,1,harga,ya
+P00306,2026-04-23,Surabaya,Dasar,19,122.0,2,layanan,ya
+P00307,2025-08-29,Surabaya,Pro,43,165.5,2,tidak ada,tidak
+P00308,2025-08-12,Bandung,Plus,8,219.9,1,harga,ya
+P00309,2026-03-29,Medan,Pro,38,115.8,1,tidak ada,tidak
+P00310,2025-02-08,Jakarta,Plus,55,191.0,0,tidak ada,tidak
+P00311,2025-01-30,Jakarta,Pro,58,116.4,4,tidak ada,tidak
+P00312,2025-03-06,Bandung,Dasar,18,248.1,1,layanan,ya
+P00313,2025-05-11,Medan,Dasar,20,318.8,1,harga,ya
+P00314,2025-03-17,Medan,Plus,37,301.3,0,tidak ada,tidak
+P00315,2026-01-16,Bandung,Plus,24,166.8,1,layanan,ya
+P00316,2026-01-14,Surabaya,Plus,44,224.4,2,harga,ya
+P00317,2026-03-19,Bandung,Pro,12,187.3,3,harga,ya
+P00318,2026-01-20,Surabaya,Dasar,10,186.1,0,harga,ya
+P00319,2025-11-14,Medan,Dasar,3,272.9,4,harga,ya
+P00320,2026-05-24,Bandung,Plus,28,100.8,3,harga,ya
+P00321,2026-03-21,Jakarta,Plus,13,243.3,1,harga,ya
+P00322,2025-06-27,Surabaya,Dasar,18,177.1,2,layanan,ya
+P00323,2025-04-30,Bandung,Dasar,55,264.5,0,tidak ada,tidak
+P00324,2026-04-03,Bandung,Dasar,49,191.2,0,tidak ada,tidak
+P00325,2025-09-05,Jakarta,Dasar,50,139.6,0,tidak ada,tidak
+P00326,2025-06-10,Surabaya,Dasar,36,196.6,1,tidak ada,tidak
+P00327,2025-06-15,Jakarta,Dasar,7,224.2,0,layanan,ya
+P00328,2025-07-08,Medan,Dasar,45,182.1,0,tidak ada,tidak
+P00329,2025-02-12,Medan,Dasar,36,209.3,1,tidak ada,tidak
+P00330,2026-01-29,Medan,Dasar,54,148.7,4,layanan,ya
+P00331,2025-09-13,Surabaya,Dasar,29,52.0,0,tidak ada,tidak
+P00332,2025-08-24,Surabaya,Dasar,11,234.0,1,harga,ya
+P00333,2025-04-07,Medan,Dasar,36,221.9,1,tidak ada,tidak
+P00334,2026-08-22,Surabaya,Pro,27,188.9,1,tidak ada,tidak
+P00335,2026-03-18,Medan,Pro,39,184.1,1,tidak ada,tidak
+P00336,2025-07-09,Bandung,Dasar,23,242.2,3,harga,ya
+P00337,2025-04-07,Medan,Dasar,19,152.6,0,tidak ada,tidak
+P00338,2025-05-23,Jakarta,Dasar,8,137.6,4,harga,ya
+P00339,2025-09-25,Jakarta,Plus,57,168.7,0,tidak ada,tidak
+P00340,2026-06-12,Jakarta,Dasar,45,251.3,1,tidak ada,tidak
+P00341,2026-04-19,Jakarta,Plus,28,96.8,1,tidak ada,tidak
+P00342,2026-06-08,Medan,Plus,14,251.5,3,harga,ya
+P00343,2025-10-11,Jakarta,Plus,38,141.6,3,layanan,ya
+P00344,2025-04-08,Surabaya,Pro,25,114.0,2,tidak ada,tidak
+P00345,2025-05-13,Jakarta,Dasar,38,255.6,0,tidak ada,tidak
+P00346,2025-07-22,Surabaya,Dasar,6,174.2,1,layanan,ya
+P00347,2025-02-25,Surabaya,Dasar,11,102.0,1,layanan,ya
+P00348,2025-11-03,Surabaya,Plus,44,158.5,0,tidak ada,tidak
+P00349,2025-01-06,Medan,Plus,4,235.9,0,layanan,ya
+P00350,2025-02-09,Jakarta,Dasar,40,251.5,0,tidak ada,tidak
+P00351,2026-02-04,Medan,Dasar,25,154.4,1,tidak ada,tidak
+P00352,2025-08-11,Bandung,Dasar,1,204.4,2,layanan,ya
+P00353,2026-07-22,Bandung,Dasar,46,222.8,3,layanan,ya
+P00354,2026-04-08,Surabaya,Dasar,42,141.3,2,harga,ya
+P00355,2025-06-20,Medan,Dasar,49,201.3,1,harga,ya
+P00356,2026-04-07,Bandung,Pro,53,178.1,0,tidak ada,tidak
+P00357,2026-01-13,Jakarta,Dasar,44,147.8,2,tidak ada,tidak
+P00358,2025-03-31,Jakarta,Plus,50,,1,tidak ada,tidak
+P00359,2025-12-15,Medan,Dasar,7,,2,layanan,ya
+P00360,2025-07-02,Bandung,Dasar,55,181.8,0,tidak ada,tidak
+P00361,2025-02-05,Medan,Dasar,54,146.1,1,tidak ada,tidak
+P00362,2025-06-11,Bandung,Dasar,41,154.4,1,tidak ada,tidak
+P00363,2025-05-14,Bandung,Plus,48,246.8,0,tidak ada,tidak
+P00364,2026-02-15,Medan,Dasar,44,192.8,0,tidak ada,tidak
+P00365,2025-09-08,Medan,Dasar,52,233.1,2,tidak ada,tidak
+P00366,2025-03-21,Surabaya,Pro,53,252.1,2,tidak ada,tidak
+P00367,2025-09-25,Bandung,Pro,31,215.3,0,tidak ada,tidak
+P00368,2026-08-15,Jakarta,Dasar,49,316.3,1,tidak ada,tidak
+P00369,2026-03-13,Bandung,Dasar,55,130.5,2,harga,ya
+P00370,2025-03-11,Surabaya,Plus,18,228.5,0,tidak ada,tidak
+P00371,2025-05-13,Jakarta,Dasar,3,160.9,0,harga,ya
+P00372,2025-11-14,Medan,Dasar,11,291.3,0,tidak ada,tidak
+P00373,2025-11-15,Surabaya,Dasar,2,282.0,1,layanan,ya
+P00374,2026-02-27,Surabaya,Pro,26,62.7,1,tidak ada,tidak
+P00375,2025-07-08,Surabaya,Dasar,2,121.9,0,harga,ya
+P00376,2026-07-23,Medan,Pro,16,219.9,0,layanan,ya
+P00377,2025-07-11,Medan,Dasar,15,227.4,1,harga,ya
+P00378,2026-01-04,Bandung,Dasar,42,224.2,2,layanan,ya
+P00379,2025-11-12,Surabaya,Dasar,15,175.7,0,harga,ya
+P00380,2026-05-29,Medan,Pro,57,207.3,1,tidak ada,tidak
+P00381,2025-07-30,Bandung,Pro,12,219.2,1,harga,ya
+P00382,2025-11-15,Jakarta,Dasar,58,175.3,0,tidak ada,tidak
+P00383,2026-05-18,Surabaya,Plus,34,241.6,0,tidak ada,tidak
+P00384,2025-05-13,Bandung,Dasar,15,,1,harga,ya
+P00385,2025-10-24,Medan,Plus,3,218.0,0,harga,ya
+P00386,2025-09-10,Jakarta,Dasar,19,118.0,2,layanan,ya
+P00387,2025-05-24,Medan,Pro,35,,0,tidak ada,tidak
+P00388,2025-12-31,Medan,Dasar,7,166.3,1,layanan,ya
+P00389,2025-01-12,Bandung,Pro,10,126.7,0,tidak ada,tidak
+P00390,2025-11-15,Bandung,Dasar,7,202.4,2,harga,ya
+P00391,2026-07-09,Surabaya,Plus,40,125.3,3,tidak ada,tidak
+P00392,2026-04-15,Surabaya,Dasar,6,125.2,0,layanan,ya
+P00393,2026-01-27,Bandung,Plus,2,86.0,1,harga,ya
+P00394,2025-11-20,Surabaya,Plus,27,178.4,3,harga,ya
+P00395,2026-07-04,Jakarta,Plus,19,209.8,1,layanan,ya
+P00396,2025-08-19,Surabaya,Dasar,34,241.4,1,layanan,ya
+P00397,2025-04-16,Medan,Dasar,56,171.5,0,tidak ada,tidak
+P00398,2025-11-06,Medan,Pro,51,242.9,0,tidak ada,tidak
+P00399,2025-12-08,Surabaya,Dasar,32,181.1,0,tidak ada,tidak
+P00400,2025-11-08,Jakarta,Dasar,38,,0,tidak ada,tidak
+P00401,2026-02-14,Jakarta,Dasar,48,214.4,1,tidak ada,tidak
+P00402,2025-01-06,Surabaya,Plus,26,243.5,0,tidak ada,tidak
+P00403,2025-06-06,Medan,Pro,39,159.5,2,layanan,ya
+P00404,2025-07-16,Bandung,Dasar,13,165.4,2,layanan,ya
+P00405,2026-01-17,Medan,Dasar,37,170.4,1,tidak ada,tidak
+P00406,2025-12-10,Jakarta,Dasar,14,185.0,0,tidak ada,tidak
+P00407,2026-07-06,Medan,Dasar,12,126.0,1,layanan,ya
+P00408,2026-03-04,Surabaya,Dasar,45,241.7,1,tidak ada,tidak
+P00409,2025-08-18,Bandung,Dasar,34,156.0,2,tidak ada,tidak
+P00410,2025-09-14,Surabaya,Dasar,23,207.7,1,harga,ya
+P00411,2026-06-05,Bandung,Pro,3,130.5,2,layanan,ya
+P00412,2026-03-24,Bandung,Dasar,14,201.5,5,harga,ya
+P00413,2025-01-28,Medan,Plus,48,203.5,2,tidak ada,tidak
+P00414,2025-10-30,Medan,Dasar,28,154.8,1,tidak ada,tidak
+P00415,2025-05-28,Bandung,Dasar,57,301.3,0,tidak ada,tidak
+P00416,2025-08-10,Jakarta,Pro,54,202.3,3,tidak ada,tidak
+P00417,2026-06-02,Surabaya,Dasar,51,286.6,2,harga,ya
+P00418,2025-05-26,Medan,Dasar,1,237.5,2,harga,ya
+P00419,2025-09-30,Surabaya,Pro,3,140.3,0,tidak ada,tidak
+P00420,2026-04-24,Surabaya,Dasar,35,157.1,0,tidak ada,tidak
+P00421,2026-04-21,Surabaya,Dasar,20,206.2,1,harga,ya
+P00422,2026-07-08,Medan,Pro,50,183.7,2,tidak ada,tidak
+P00423,2026-02-21,Surabaya,Dasar,19,,0,layanan,ya
+P00424,2026-03-14,Jakarta,Pro,10,162.8,0,tidak ada,tidak
+P00425,2025-08-29,Surabaya,Dasar,7,71.5,1,tidak ada,tidak
+P00426,2025-05-13,Medan,Plus,18,,1,harga,ya
+P00427,2026-02-21,Jakarta,Dasar,37,46.9,0,tidak ada,tidak
+P00428,2026-02-28,Bandung,Dasar,8,202.3,0,harga,ya
+P00429,2026-03-30,Bandung,Pro,48,136.4,1,tidak ada,tidak
+P00430,2025-10-31,Bandung,Pro,18,137.1,2,harga,ya
+P00431,2025-02-15,Medan,Dasar,19,166.8,0,tidak ada,tidak
+P00432,2026-07-09,Medan,Plus,40,196.4,2,tidak ada,tidak
+P00433,2026-02-10,Jakarta,Dasar,51,94.1,1,tidak ada,tidak
+P00434,2025-01-04,Surabaya,Dasar,26,75.1,3,layanan,ya
+P00435,2025-04-23,Surabaya,Dasar,48,116.0,1,tidak ada,tidak
+P00436,2026-04-09,Surabaya,Plus,18,57.5,2,layanan,ya
+P00437,2026-02-16,Medan,Plus,8,122.0,0,harga,ya
+P00438,2025-10-07,Jakarta,Plus,49,275.5,0,tidak ada,tidak
+P00439,2025-09-10,Medan,Plus,46,116.6,2,tidak ada,tidak
+P00440,2026-05-29,Bandung,Dasar,45,219.1,2,layanan,ya
+P00441,2026-01-20,Medan,Dasar,53,97.7,2,tidak ada,tidak
+P00442,2025-12-30,Bandung,Dasar,30,197.9,2,layanan,ya
+P00443,2025-04-14,Surabaya,Dasar,12,160.8,0,tidak ada,tidak
+P00444,2025-01-05,Medan,Pro,35,176.4,0,tidak ada,tidak
+P00445,2026-04-11,Bandung,Dasar,34,214.1,2,harga,ya
+P00446,2026-02-20,Surabaya,Plus,23,,0,harga,ya
+P00447,2026-07-14,Bandung,Pro,38,191.7,1,tidak ada,tidak
+P00448,2025-11-16,Surabaya,Pro,16,187.5,3,layanan,ya
+P00449,2026-02-14,Bandung,Plus,36,121.6,1,tidak ada,tidak
+P00450,2025-05-24,Medan,Plus,47,215.0,0,tidak ada,tidak
+P00451,2025-10-04,Surabaya,Dasar,6,165.2,2,harga,ya
+P00452,2025-03-15,Bandung,Plus,27,229.9,1,layanan,ya
+P00453,2025-03-16,Medan,Dasar,40,,1,tidak ada,tidak
+P00454,2025-08-27,Medan,Plus,4,,0,harga,ya
+P00455,2025-02-21,Bandung,Dasar,38,61.0,0,tidak ada,tidak
+P00456,2025-12-03,Surabaya,Pro,54,162.2,0,tidak ada,tidak
+P00457,2025-06-02,Surabaya,Dasar,49,,1,harga,ya
+P00458,2025-10-14,Surabaya,Plus,41,159.0,3,harga,ya
+P00459,2026-03-07,Jakarta,Pro,48,132.5,2,tidak ada,tidak
+P00460,2025-01-11,Bandung,Dasar,22,164.0,1,tidak ada,tidak
+P00461,2025-09-13,Bandung,Pro,20,97.2,1,tidak ada,tidak
+P00462,2025-03-30,Bandung,Plus,5,187.1,0,layanan,ya
+P00463,2025-03-08,Surabaya,Plus,43,326.4,1,tidak ada,tidak
+P00464,2026-02-13,Jakarta,Dasar,19,248.7,0,tidak ada,tidak
+P00465,2025-10-13,Medan,Dasar,52,113.5,3,layanan,ya
+P00466,2025-11-24,Medan,Dasar,28,127.6,0,tidak ada,tidak
+P00467,2026-03-31,Surabaya,Dasar,53,155.7,1,tidak ada,tidak
+P00468,2026-03-22,Surabaya,Plus,9,240.3,1,layanan,ya
+P00469,2025-02-23,Jakarta,Plus,10,130.7,2,layanan,ya
+P00470,2025-09-06,Jakarta,Plus,21,138.6,5,layanan,ya
+P00471,2025-11-07,Jakarta,Dasar,2,,0,harga,ya
+P00472,2025-06-04,Jakarta,Dasar,30,231.9,2,layanan,ya
+P00473,2025-11-27,Surabaya,Plus,39,157.6,1,tidak ada,tidak
+P00474,2026-04-24,Surabaya,Pro,40,112.9,0,tidak ada,tidak
+P00475,2026-03-01,Medan,Dasar,13,87.0,1,tidak ada,tidak
+P00476,2025-05-11,Bandung,Dasar,10,138.1,1,harga,ya
+P00477,2026-01-17,Jakarta,Dasar,34,46.2,1,tidak ada,tidak
+P00478,2025-02-06,Jakarta,Pro,38,225.0,1,tidak ada,tidak
+P00479,2025-04-21,Medan,Dasar,56,142.2,1,tidak ada,tidak
+P00480,2025-08-10,Jakarta,Pro,53,208.9,0,tidak ada,tidak
+P00481,2025-11-12,Medan,Plus,23,,1,layanan,ya
+P00482,2025-09-28,Medan,Dasar,10,250.4,0,layanan,ya
+P00483,2025-05-22,Jakarta,Plus,15,110.9,1,layanan,ya
+P00484,2025-05-06,Bandung,Dasar,53,232.2,0,tidak ada,tidak
+P00485,2025-07-17,Surabaya,Plus,27,249.5,2,layanan,ya
+P00486,2026-07-28,Jakarta,Dasar,59,135.2,0,tidak ada,tidak
+P00487,2025-09-14,Bandung,Pro,39,122.8,0,tidak ada,tidak
+P00488,2025-05-19,Medan,Dasar,36,173.4,1,tidak ada,tidak
+P00489,2026-01-15,Surabaya,Pro,6,83.9,1,harga,ya
+P00490,2025-03-15,Bandung,Plus,35,268.2,2,layanan,ya
+P00491,2025-02-11,Medan,Dasar,23,40.0,2,tidak ada,tidak
+P00492,2026-02-01,Jakarta,Pro,50,113.6,1,tidak ada,tidak
+P00493,2025-01-10,Surabaya,Dasar,8,163.8,1,layanan,ya
+P00494,2025-03-27,Bandung,Pro,12,166.4,1,tidak ada,tidak
+P00495,2025-06-22,Bandung,Pro,40,190.0,3,tidak ada,tidak
+P00496,2025-06-17,Jakarta,Pro,41,196.3,1,tidak ada,tidak
+P00497,2025-12-30,Surabaya,Plus,50,167.2,2,tidak ada,tidak
+P00498,2025-09-06,Bandung,Plus,31,248.2,1,layanan,ya
+P00499,2026-01-10,Jakarta,Pro,23,51.6,0,tidak ada,tidak
+P00500,2025-06-14,Bandung,Dasar,19,180.0,2,layanan,ya
+P00501,2025-05-06,Surabaya,Pro,22,137.1,1,layanan,ya
+P00502,2026-01-28,Bandung,Plus,40,188.0,0,tidak ada,tidak
+P00503,2025-02-23,Medan,Pro,32,193.2,1,layanan,ya
+P00504,2025-03-26,Surabaya,Dasar,18,125.3,0,tidak ada,tidak
+P00505,2025-10-23,Bandung,Plus,13,,2,harga,ya
+P00506,2026-01-22,Bandung,Dasar,42,227.6,4,layanan,ya
+P00507,2025-11-03,Bandung,Dasar,15,200.9,2,tidak ada,tidak
+P00508,2025-03-11,Bandung,Dasar,13,139.2,1,layanan,ya
+P00509,2026-06-23,Surabaya,Plus,20,302.4,0,layanan,ya
+P00510,2025-12-15,Jakarta,Dasar,51,318.6,0,tidak ada,tidak
+P00511,2025-12-23,Jakarta,Pro,27,92.3,1,tidak ada,tidak
+P00512,2026-08-11,Jakarta,Dasar,36,198.1,1,tidak ada,tidak
+P00513,2026-03-10,Medan,Dasar,5,330.5,1,layanan,ya
+P00514,2026-04-18,Surabaya,Pro,21,227.0,3,layanan,ya
+P00515,2025-03-08,Bandung,Dasar,45,193.3,1,tidak ada,tidak
+P00516,2026-07-22,Bandung,Dasar,46,167.5,0,tidak ada,tidak
+P00517,2026-06-21,Medan,Plus,35,147.5,1,tidak ada,tidak
+P00518,2025-11-24,Jakarta,Dasar,52,167.2,1,tidak ada,tidak
+P00519,2025-12-10,Bandung,Pro,18,147.0,0,tidak ada,tidak
+P00520,2025-04-06,Bandung,Dasar,10,224.7,2,layanan,ya
+P00521,2025-07-01,Surabaya,Pro,5,156.1,2,harga,ya
+P00522,2025-08-11,Surabaya,Dasar,12,153.5,2,harga,ya
+P00523,2025-09-30,Medan,Pro,46,107.9,2,tidak ada,tidak
+P00524,2026-04-11,Medan,Dasar,54,,1,tidak ada,tidak
+P00525,2026-06-05,Jakarta,Pro,8,126.4,2,harga,ya
+P00526,2025-03-21,Jakarta,Dasar,30,169.2,2,harga,ya
+P00527,2025-12-05,Surabaya,Dasar,8,242.5,0,layanan,ya
+P00528,2026-02-03,Surabaya,Plus,50,202.0,2,tidak ada,tidak
+P00529,2025-02-13,Bandung,Plus,8,210.3,1,layanan,ya
+P00530,2025-07-13,Bandung,Plus,38,201.4,1,tidak ada,tidak
+P00531,2026-07-02,Surabaya,Plus,5,,1,harga,ya
+P00532,2026-07-05,Medan,Dasar,44,172.4,2,tidak ada,tidak
+P00533,2026-03-13,Medan,Dasar,54,161.5,0,tidak ada,tidak
+P00534,2025-07-30,Surabaya,Plus,44,225.5,1,tidak ada,tidak
+P00535,2025-05-24,Bandung,Plus,16,114.9,0,tidak ada,tidak
+P00536,2025-07-13,Bandung,Plus,50,260.4,0,tidak ada,tidak
+P00537,2025-11-26,Jakarta,Dasar,19,182.0,1,layanan,ya
+P00538,2025-06-13,Bandung,Pro,45,135.1,0,tidak ada,tidak
+P00539,2025-09-11,Bandung,Dasar,50,150.7,2,tidak ada,tidak
+P00540,2025-11-20,Jakarta,Pro,29,139.4,1,tidak ada,tidak
+P00541,2026-03-04,Jakarta,Dasar,37,189.6,0,tidak ada,tidak
+P00542,2026-07-26,Jakarta,Plus,51,136.9,2,tidak ada,tidak
+P00543,2025-02-01,Surabaya,Pro,12,248.5,1,tidak ada,tidak
+P00544,2025-11-21,Jakarta,Dasar,2,133.1,4,harga,ya
+P00545,2025-12-13,Surabaya,Plus,26,43.6,2,tidak ada,tidak
+P00546,2026-03-21,Jakarta,Dasar,11,136.1,2,layanan,ya
+P00547,2025-04-07,Jakarta,Dasar,53,59.5,0,tidak ada,tidak
+P00548,2025-11-09,Medan,Dasar,52,177.6,1,tidak ada,tidak
+P00549,2025-03-12,Surabaya,Plus,23,243.5,1,tidak ada,tidak
+P00550,2025-02-19,Jakarta,Dasar,19,218.9,3,layanan,ya
+P00551,2025-06-04,Surabaya,Pro,42,99.7,0,harga,ya
+P00552,2025-12-18,Medan,Dasar,27,134.3,1,harga,ya
+P00553,2025-10-01,Jakarta,Dasar,6,286.7,2,harga,ya
+P00554,2025-12-23,Jakarta,Dasar,40,199.1,1,tidak ada,tidak
+P00555,2025-10-04,Bandung,Dasar,43,180.2,1,layanan,ya
+P00556,2025-12-24,Medan,Dasar,5,243.4,1,harga,ya
+P00557,2026-01-27,Bandung,Dasar,46,327.2,0,tidak ada,tidak
+P00558,2025-06-29,Medan,Dasar,32,257.8,1,layanan,ya
+P00559,2025-04-20,Surabaya,Dasar,49,188.4,1,tidak ada,tidak
+P00560,2025-06-10,Bandung,Plus,51,,1,tidak ada,tidak
+P00561,2026-06-29,Medan,Dasar,40,217.0,1,tidak ada,tidak
+P00562,2025-07-17,Jakarta,Plus,20,143.2,1,tidak ada,tidak
+P00563,2026-07-22,Medan,Dasar,22,116.5,1,layanan,ya
+P00564,2025-01-19,Medan,Dasar,43,183.1,1,layanan,ya
+P00565,2026-05-08,Bandung,Dasar,4,123.2,3,layanan,ya
+P00566,2025-04-07,Medan,Dasar,14,176.3,2,harga,ya
+P00567,2025-02-27,Bandung,Pro,31,185.8,0,tidak ada,tidak
+P00568,2025-06-22,Jakarta,Dasar,56,320.5,0,tidak ada,tidak
+P00569,2025-03-05,Jakarta,Dasar,45,128.9,3,tidak ada,tidak
+P00570,2025-11-04,Jakarta,Dasar,49,172.7,2,layanan,ya
+P00571,2026-03-02,Medan,Pro,12,170.1,1,tidak ada,tidak
+P00572,2026-07-01,Medan,Plus,17,206.2,0,tidak ada,tidak
+P00573,2025-11-20,Bandung,Plus,16,242.8,3,layanan,ya
+P00574,2026-02-25,Medan,Pro,45,150.6,2,tidak ada,tidak
+P00575,2026-02-11,Surabaya,Dasar,32,130.7,1,tidak ada,tidak
+P00576,2025-11-06,Jakarta,Plus,13,81.6,0,tidak ada,tidak
+P00577,2026-07-09,Bandung,Dasar,45,124.4,0,tidak ada,tidak
+P00578,2026-03-07,Surabaya,Plus,38,212.2,1,harga,ya
+P00579,2025-04-07,Bandung,Dasar,53,182.7,1,tidak ada,tidak
+P00580,2025-09-24,Jakarta,Plus,33,119.1,2,layanan,ya
+P00581,2026-02-09,Bandung,Dasar,8,157.6,2,layanan,ya
+P00582,2025-01-29,Jakarta,Dasar,53,181.9,0,harga,ya
+P00583,2025-03-21,Jakarta,Plus,11,210.2,3,harga,ya
+P00584,2026-02-16,Jakarta,Pro,4,144.4,0,tidak ada,tidak
+P00585,2025-10-02,Medan,Dasar,48,165.0,2,tidak ada,tidak
+P00586,2026-02-28,Medan,Dasar,27,70.9,0,tidak ada,tidak
+P00587,2025-06-05,Bandung,Dasar,39,110.9,0,tidak ada,tidak
+P00588,2026-01-29,Jakarta,Plus,8,277.1,1,harga,ya
+P00589,2026-08-14,Bandung,Pro,43,,0,tidak ada,tidak
+P00590,2026-05-27,Surabaya,Dasar,24,159.7,0,tidak ada,tidak
+P00591,2025-07-03,Surabaya,Dasar,59,,2,tidak ada,tidak
+P00592,2026-04-15,Bandung,Dasar,38,157.5,1,harga,ya
+P00593,2026-06-29,Surabaya,Pro,56,131.5,2,layanan,ya
+P00594,2026-05-13,Medan,Dasar,47,176.3,0,tidak ada,tidak
+P00595,2026-02-17,Medan,Dasar,50,179.7,0,tidak ada,tidak
+P00596,2025-01-28,Surabaya,Plus,6,175.1,1,layanan,ya
+P00597,2026-02-25,Jakarta,Pro,46,67.3,0,tidak ada,tidak
+P00598,2026-08-23,Bandung,Plus,36,171.2,1,tidak ada,tidak
+P00599,2025-07-28,Bandung,Dasar,24,128.7,0,tidak ada,tidak
+P00600,2025-12-19,Medan,Dasar,19,147.1,2,harga,ya
+P00601,2025-07-07,Surabaya,Plus,38,193.6,1,tidak ada,tidak
+P00602,2025-12-22,Bandung,Pro,12,218.4,0,layanan,ya
+P00603,2025-07-03,Bandung,Plus,11,233.8,4,layanan,ya
+P00604,2026-01-03,Surabaya,Dasar,52,150.2,0,tidak ada,tidak
+P00605,2025-09-14,Bandung,Dasar,45,235.4,2,harga,ya
+P00606,2025-06-12,Jakarta,Plus,35,250.4,2,tidak ada,tidak
+P00607,2026-03-10,Medan,Plus,45,248.2,0,tidak ada,tidak
+P00608,2025-07-01,Bandung,Plus,20,263.4,0,tidak ada,tidak
+P00609,2025-11-13,Medan,Pro,43,171.3,1,harga,ya
+P00610,2026-06-11,Surabaya,Pro,13,169.6,0,tidak ada,tidak
+P00611,2026-06-29,Jakarta,Pro,27,229.5,1,tidak ada,tidak
+P00612,2025-12-27,Bandung,Plus,9,98.0,0,harga,ya
+P00613,2026-05-19,Jakarta,Dasar,23,192.6,1,harga,ya
+P00614,2026-07-31,Jakarta,Dasar,21,148.2,3,harga,ya
+P00615,2025-06-04,Surabaya,Dasar,25,157.9,1,harga,ya
+P00616,2025-05-06,Bandung,Plus,29,75.5,0,tidak ada,tidak
+P00617,2025-06-02,Jakarta,Plus,2,126.6,1,harga,ya
+P00618,2025-12-18,Bandung,Pro,21,178.8,1,tidak ada,tidak
+P00619,2025-03-08,Jakarta,Pro,50,233.3,0,tidak ada,tidak
+P00620,2025-12-27,Bandung,Dasar,26,239.4,1,layanan,ya
+P00621,2025-06-15,Medan,Dasar,32,175.2,0,tidak ada,tidak
+P00622,2025-01-23,Medan,Dasar,7,168.6,0,tidak ada,tidak
+P00623,2025-01-08,Bandung,Plus,23,130.2,1,tidak ada,tidak
+P00624,2026-01-11,Bandung,Pro,58,,0,tidak ada,tidak
+P00625,2025-09-23,Bandung,Plus,33,165.1,1,tidak ada,tidak
+P00626,2025-08-19,Jakarta,Dasar,2,216.4,3,harga,ya
+P00627,2025-08-06,Bandung,Dasar,43,285.1,0,tidak ada,tidak
+P00628,2025-09-15,Surabaya,Pro,46,178.1,2,layanan,ya
+P00629,2025-12-21,Surabaya,Pro,23,90.2,0,tidak ada,tidak
+P00630,2025-04-22,Surabaya,Plus,2,128.3,0,layanan,ya
+P00631,2026-08-15,Surabaya,Dasar,50,92.5,0,tidak ada,tidak
+P00632,2025-12-23,Surabaya,Dasar,15,108.2,1,harga,ya
+P00633,2025-04-15,Bandung,Plus,55,258.3,1,tidak ada,tidak
+P00634,2026-02-09,Medan,Pro,22,193.6,0,tidak ada,tidak
+P00635,2025-08-23,Surabaya,Dasar,23,88.8,0,tidak ada,tidak
+P00636,2026-06-20,Bandung,Dasar,47,219.2,0,tidak ada,tidak
+P00637,2026-07-17,Surabaya,Dasar,9,255.6,0,harga,ya
+P00638,2026-05-21,Medan,Dasar,2,158.4,2,layanan,ya
+P00639,2026-03-10,Medan,Dasar,45,139.4,4,layanan,ya
+P00640,2026-08-12,Medan,Pro,55,159.8,1,tidak ada,tidak
+P00641,2025-08-30,Bandung,Plus,59,197.1,2,tidak ada,tidak
+P00642,2026-08-09,Bandung,Dasar,8,218.4,3,layanan,ya
+P00643,2025-06-01,Surabaya,Dasar,9,250.9,0,harga,ya
+P00644,2026-02-25,Surabaya,Dasar,20,252.7,0,harga,ya
+P00645,2026-06-06,Surabaya,Plus,43,251.1,5,harga,ya
+P00646,2025-06-18,Medan,Dasar,54,261.7,1,tidak ada,tidak
+P00647,2026-01-19,Medan,Dasar,49,219.7,1,tidak ada,tidak
+P00648,2025-11-21,Jakarta,Plus,23,88.1,2,harga,ya
+P00649,2026-05-17,Jakarta,Pro,55,172.1,2,tidak ada,tidak
+P00650,2025-02-20,Surabaya,Dasar,16,198.8,1,harga,ya
+P00651,2025-11-09,Jakarta,Pro,8,157.0,3,layanan,ya
+P00652,2025-12-06,Surabaya,Dasar,26,234.7,1,harga,ya
+P00653,2025-09-05,Bandung,Dasar,6,158.4,0,harga,ya
+P00654,2025-07-03,Surabaya,Pro,41,124.5,0,tidak ada,tidak
+P00655,2026-03-19,Bandung,Pro,59,266.7,1,tidak ada,tidak
+P00656,2025-11-18,Medan,Dasar,7,220.0,0,layanan,ya
+P00657,2026-05-20,Medan,Plus,7,193.2,2,harga,ya
+P00658,2026-03-27,Bandung,Plus,11,235.6,2,layanan,ya
+P00659,2026-05-18,Surabaya,Dasar,11,243.8,1,layanan,ya
+P00660,2025-02-06,Bandung,Plus,32,200.5,1,harga,ya
+P00661,2026-03-02,Medan,Plus,34,40.0,0,tidak ada,tidak
+P00662,2026-06-10,Medan,Dasar,57,139.5,1,tidak ada,tidak
+P00663,2026-04-19,Jakarta,Dasar,27,,1,layanan,ya
+P00664,2025-01-23,Bandung,Plus,55,120.9,3,harga,ya
+P00665,2025-01-02,Surabaya,Plus,45,191.9,0,tidak ada,tidak
+P00666,2025-10-21,Surabaya,Plus,51,251.5,0,tidak ada,tidak
+P00667,2026-05-06,Jakarta,Plus,12,150.9,1,layanan,ya
+P00668,2025-05-12,Jakarta,Dasar,27,111.9,1,tidak ada,tidak
+P00669,2025-10-15,Surabaya,Dasar,54,301.7,0,tidak ada,tidak
+P00670,2025-01-24,Medan,Dasar,45,152.9,1,tidak ada,tidak
+P00671,2025-09-25,Surabaya,Plus,13,,1,tidak ada,tidak
+P00672,2025-10-15,Surabaya,Dasar,50,194.3,2,tidak ada,tidak
+P00673,2025-08-28,Surabaya,Pro,46,205.5,2,tidak ada,tidak
+P00674,2025-06-07,Bandung,Pro,9,137.7,2,harga,ya
+P00675,2026-02-15,Bandung,Dasar,4,227.4,1,harga,ya
+P00676,2025-02-18,Medan,Dasar,16,150.8,0,tidak ada,tidak
+P00677,2026-04-16,Bandung,Dasar,28,124.6,1,tidak ada,tidak
+P00678,2026-05-10,Surabaya,Plus,10,190.7,1,harga,ya
+P00679,2025-03-12,Surabaya,Pro,2,226.2,3,layanan,ya
+P00680,2025-05-28,Bandung,Plus,7,142.0,0,tidak ada,tidak
+P00681,2025-11-09,Jakarta,Dasar,19,199.8,1,tidak ada,tidak
+P00682,2026-07-17,Bandung,Plus,23,174.4,1,harga,ya
+P00683,2026-07-02,Medan,Dasar,19,349.5,0,layanan,ya
+P00684,2026-01-01,Surabaya,Plus,27,137.5,2,harga,ya
+P00685,2025-01-31,Jakarta,Dasar,43,263.1,0,tidak ada,tidak
+P00686,2025-08-02,Jakarta,Plus,15,176.9,1,harga,ya
+P00687,2025-11-09,Jakarta,Dasar,27,,2,harga,ya
+P00688,2025-02-06,Medan,Plus,44,223.3,2,tidak ada,tidak
+P00689,2025-09-14,Medan,Plus,4,,1,layanan,ya
+P00690,2026-05-29,Surabaya,Plus,56,256.0,1,tidak ada,tidak
+P00691,2025-01-25,Bandung,Plus,59,199.7,2,tidak ada,tidak
+P00692,2025-03-07,Surabaya,Dasar,18,144.0,1,harga,ya
+P00693,2026-04-06,Bandung,Plus,53,147.7,1,tidak ada,tidak
+P00694,2026-04-11,Bandung,Plus,15,210.6,2,layanan,ya
+P00695,2026-07-31,Bandung,Plus,55,214.9,0,tidak ada,tidak
+P00696,2025-11-14,Surabaya,Dasar,39,263.9,1,layanan,ya
+P00697,2025-07-17,Surabaya,Dasar,15,205.1,2,layanan,ya
+P00698,2025-10-01,Medan,Pro,4,243.6,0,harga,ya
+P00699,2025-07-28,Jakarta,Pro,24,271.0,1,tidak ada,tidak
+P00700,2025-02-18,Bandung,Pro,44,189.9,1,tidak ada,tidak
+P00701,2026-06-24,Medan,Dasar,14,90.9,1,layanan,ya
+P00702,2025-09-10,Surabaya,Pro,31,109.2,2,tidak ada,tidak
+P00703,2025-08-17,Bandung,Pro,8,93.7,3,layanan,ya
+P00704,2025-01-10,Medan,Plus,26,275.5,0,tidak ada,tidak
+P00705,2025-07-20,Medan,Pro,2,129.2,0,tidak ada,tidak
+P00706,2026-04-03,Medan,Pro,59,253.9,2,tidak ada,tidak
+P00707,2025-01-11,Jakarta,Dasar,30,215.1,0,tidak ada,tidak
+P00708,2026-03-01,Bandung,Dasar,50,282.9,1,tidak ada,tidak
+P00709,2025-07-20,Jakarta,Dasar,8,240.2,2,layanan,ya
+P00710,2025-03-23,Surabaya,Plus,10,173.9,4,layanan,ya
+P00711,2025-09-10,Surabaya,Plus,11,168.0,1,tidak ada,tidak
+P00712,2025-11-02,Bandung,Plus,34,185.1,1,tidak ada,tidak
+P00713,2026-04-02,Surabaya,Pro,51,190.5,1,tidak ada,tidak
+P00714,2025-04-17,Jakarta,Pro,36,148.2,4,tidak ada,tidak
+P00715,2026-04-30,Surabaya,Dasar,29,178.0,1,harga,ya
+P00716,2026-03-04,Medan,Dasar,56,276.6,0,tidak ada,tidak
+P00717,2026-01-31,Surabaya,Pro,11,77.9,3,layanan,ya
+P00718,2025-04-24,Bandung,Plus,10,195.5,2,harga,ya
+P00719,2025-04-29,Surabaya,Dasar,40,125.6,1,tidak ada,tidak
+P00720,2025-04-14,Jakarta,Plus,51,191.2,2,tidak ada,tidak
+P00721,2026-02-28,Jakarta,Dasar,16,,4,layanan,ya
+P00722,2025-06-20,Bandung,Plus,16,176.5,1,layanan,ya
+P00723,2026-03-27,Jakarta,Pro,32,226.4,2,layanan,ya
+P00724,2026-08-06,Bandung,Dasar,46,84.6,0,tidak ada,tidak
+P00725,2026-05-22,Medan,Pro,17,246.4,2,harga,ya
+P00726,2026-05-07,Jakarta,Dasar,49,143.8,1,tidak ada,tidak
+P00727,2026-01-09,Medan,Pro,31,217.3,1,tidak ada,tidak
+P00728,2025-08-30,Medan,Pro,42,190.9,0,tidak ada,tidak
+P00729,2025-07-12,Bandung,Dasar,38,40.0,1,tidak ada,tidak
+P00730,2026-04-22,Bandung,Plus,29,134.6,1,tidak ada,tidak
+P00731,2025-12-19,Bandung,Pro,32,193.2,1,tidak ada,tidak
+P00732,2025-08-05,Medan,Dasar,59,273.2,2,tidak ada,tidak
+P00733,2025-09-06,Jakarta,Plus,24,197.2,3,harga,ya
+P00734,2025-04-23,Medan,Dasar,56,195.5,3,layanan,ya
+P00735,2025-03-15,Jakarta,Dasar,47,95.2,0,tidak ada,tidak
+P00736,2026-06-23,Medan,Dasar,11,265.9,1,harga,ya
+P00737,2026-08-19,Bandung,Dasar,52,288.4,0,harga,ya
+P00738,2025-01-22,Surabaya,Pro,23,181.7,0,layanan,ya
+P00739,2025-03-22,Bandung,Dasar,11,166.8,2,layanan,ya
+P00740,2026-04-21,Jakarta,Dasar,15,82.9,1,layanan,ya
+P00741,2025-09-04,Medan,Dasar,9,233.0,4,layanan,ya
+P00742,2026-07-30,Bandung,Plus,21,342.1,0,harga,ya
+P00743,2026-06-27,Medan,Pro,7,,2,harga,ya
+P00744,2025-02-20,Jakarta,Plus,33,255.8,3,harga,ya
+P00745,2025-10-31,Surabaya,Pro,58,212.5,2,tidak ada,tidak
+P00746,2026-05-31,Bandung,Dasar,57,120.9,0,tidak ada,tidak
+P00747,2025-02-11,Bandung,Plus,56,260.2,3,layanan,ya
+P00748,2026-04-14,Bandung,Dasar,15,105.9,0,layanan,ya
+P00749,2025-06-17,Surabaya,Pro,14,167.4,2,tidak ada,tidak
+P00750,2025-01-26,Surabaya,Plus,41,196.7,1,tidak ada,tidak
+P00751,2026-01-28,Bandung,Dasar,58,233.0,1,harga,ya
+P00752,2025-09-24,Jakarta,Pro,49,205.0,1,tidak ada,tidak
+P00753,2025-05-01,Medan,Plus,13,203.2,1,tidak ada,tidak
+P00754,2025-06-06,Surabaya,Dasar,44,134.3,1,tidak ada,tidak
+P00755,2026-03-22,Bandung,Dasar,30,,0,tidak ada,tidak
+P00756,2025-08-19,Surabaya,Pro,27,183.7,1,harga,ya
+P00757,2026-05-30,Surabaya,Plus,30,137.4,2,layanan,ya
+P00758,2025-08-18,Bandung,Pro,33,101.5,0,tidak ada,tidak
+P00759,2025-02-08,Jakarta,Dasar,54,104.0,3,harga,ya
+P00760,2025-08-25,Jakarta,Plus,47,150.6,2,tidak ada,tidak
+P00761,2025-04-08,Surabaya,Dasar,3,68.8,0,harga,ya
+P00762,2025-01-06,Surabaya,Plus,45,99.2,1,tidak ada,tidak
+P00763,2026-06-29,Bandung,Plus,19,81.9,0,layanan,ya
+P00764,2025-06-12,Jakarta,Pro,20,190.9,2,layanan,ya
+P00765,2026-08-16,Bandung,Pro,36,204.5,0,layanan,ya
+P00766,2025-06-24,Jakarta,Dasar,59,300.4,0,tidak ada,tidak
+P00767,2026-08-09,Bandung,Pro,4,90.1,2,harga,ya
+P00768,2026-01-25,Jakarta,Dasar,31,139.2,1,tidak ada,tidak
+P00769,2025-03-20,Jakarta,Dasar,14,234.8,0,harga,ya
+P00770,2026-02-22,Jakarta,Dasar,54,167.0,1,tidak ada,tidak
+P00771,2025-01-02,Bandung,Dasar,28,160.4,0,tidak ada,tidak
+P00772,2026-03-27,Jakarta,Plus,51,282.6,1,tidak ada,tidak
+P00773,2025-09-22,Surabaya,Plus,52,159.7,1,tidak ada,tidak
+P00774,2026-01-18,Surabaya,Dasar,6,110.6,1,harga,ya
+P00775,2025-02-17,Medan,Plus,45,101.0,1,tidak ada,tidak
+P00776,2026-06-21,Jakarta,Pro,47,200.1,3,tidak ada,tidak
+P00777,2025-04-05,Medan,Plus,49,198.3,1,tidak ada,tidak
+P00778,2025-11-30,Jakarta,Plus,59,97.7,1,tidak ada,tidak
+P00779,2025-02-03,Surabaya,Pro,45,120.9,1,tidak ada,tidak
+P00780,2025-07-08,Medan,Dasar,50,212.1,1,harga,ya
+P00781,2026-07-23,Bandung,Pro,42,214.6,0,tidak ada,tidak
+P00782,2025-01-25,Medan,Dasar,18,141.4,0,tidak ada,tidak
+P00783,2025-01-23,Bandung,Dasar,51,217.3,1,tidak ada,tidak
+P00784,2026-03-13,Surabaya,Pro,42,214.3,1,tidak ada,tidak
+P00785,2025-08-26,Surabaya,Dasar,41,73.0,0,tidak ada,tidak
+P00786,2025-12-04,Jakarta,Dasar,58,161.3,0,tidak ada,tidak
+P00787,2026-02-10,Surabaya,Plus,44,204.9,1,harga,ya
+P00788,2025-04-09,Jakarta,Dasar,20,145.6,1,harga,ya
+P00789,2026-01-04,Surabaya,Dasar,18,51.7,2,layanan,ya
+P00790,2025-11-03,Bandung,Dasar,20,163.0,1,harga,ya
+P00791,2025-08-03,Bandung,Dasar,10,225.1,1,layanan,ya
+P00792,2026-07-21,Surabaya,Plus,5,274.8,2,harga,ya
+P00793,2025-02-23,Surabaya,Dasar,45,48.6,0,tidak ada,tidak
+P00794,2025-12-30,Surabaya,Dasar,47,336.8,1,harga,ya
+P00795,2025-02-14,Jakarta,Plus,10,112.4,0,layanan,ya
+P00796,2025-07-05,Jakarta,Dasar,24,237.4,0,layanan,ya
+P00797,2025-08-26,Medan,Dasar,55,254.1,1,tidak ada,tidak
+P00798,2026-04-30,Bandung,Pro,50,239.0,1,tidak ada,tidak
+P00799,2026-03-16,Surabaya,Dasar,36,,0,tidak ada,tidak
+P00800,2025-08-25,Jakarta,Dasar,58,110.3,1,tidak ada,tidak
+P00801,2026-05-21,Bandung,Dasar,20,217.6,0,layanan,ya
+P00802,2025-01-09,Medan,Dasar,50,137.1,1,tidak ada,tidak
+P00803,2026-02-27,Jakarta,Dasar,56,40.0,1,tidak ada,tidak
+P00804,2025-02-17,Jakarta,Dasar,35,349.7,0,tidak ada,tidak
+P00805,2025-07-16,Jakarta,Dasar,10,222.5,1,layanan,ya
+P00806,2026-07-31,Medan,Dasar,18,289.1,1,harga,ya
+P00807,2025-03-28,Jakarta,Plus,31,125.3,1,tidak ada,tidak
+P00808,2025-02-26,Jakarta,Dasar,17,268.1,1,harga,ya
+P00809,2025-02-24,Jakarta,Dasar,6,275.4,2,harga,ya
+P00810,2026-04-16,Bandung,Dasar,11,,0,harga,ya
+P00811,2025-10-06,Medan,Dasar,57,178.7,1,tidak ada,tidak
+P00812,2025-01-19,Jakarta,Dasar,23,107.9,0,tidak ada,tidak
+P00813,2025-08-31,Bandung,Plus,34,169.4,0,tidak ada,tidak
+P00814,2025-09-12,Jakarta,Pro,26,47.8,3,tidak ada,tidak
+P00815,2025-03-03,Jakarta,Pro,48,77.9,2,tidak ada,tidak
+P00816,2025-06-19,Jakarta,Dasar,6,185.5,3,harga,ya
+P00817,2025-09-16,Surabaya,Plus,17,120.5,0,tidak ada,tidak
+P00818,2025-07-26,Surabaya,Plus,35,170.1,0,tidak ada,tidak
+P00819,2025-11-29,Bandung,Plus,48,173.5,0,tidak ada,tidak
+P00820,2025-02-24,Bandung,Pro,28,295.8,3,harga,ya
+P00821,2025-09-08,Medan,Dasar,42,257.9,0,tidak ada,tidak
+P00822,2025-08-30,Jakarta,Plus,48,,1,tidak ada,tidak
+P00823,2026-06-01,Medan,Plus,38,252.5,0,layanan,ya
+P00824,2026-04-01,Jakarta,Plus,49,133.2,0,tidak ada,tidak
+P00825,2026-02-14,Surabaya,Plus,57,159.8,2,tidak ada,tidak
+P00826,2025-11-11,Medan,Dasar,13,234.6,0,harga,ya
+P00827,2026-04-27,Jakarta,Pro,26,105.5,0,tidak ada,tidak
+P00828,2025-03-21,Medan,Dasar,14,163.3,1,layanan,ya
+P00829,2026-03-15,Jakarta,Dasar,25,100.7,2,harga,ya
+P00830,2026-04-29,Medan,Plus,1,187.0,0,harga,ya
+P00831,2026-03-31,Jakarta,Pro,41,278.0,3,layanan,ya
+P00832,2026-06-07,Bandung,Dasar,14,134.9,0,layanan,ya
+P00833,2026-05-06,Surabaya,Plus,50,193.6,2,tidak ada,tidak
+P00834,2025-10-01,Surabaya,Dasar,43,126.2,1,tidak ada,tidak
+P00835,2026-06-25,Surabaya,Dasar,20,111.0,1,layanan,ya
+P00836,2025-08-04,Bandung,Dasar,27,105.8,2,tidak ada,tidak
+P00837,2025-05-25,Bandung,Plus,40,267.3,1,tidak ada,tidak
+P00838,2025-01-11,Surabaya,Dasar,25,,0,tidak ada,tidak
+P00839,2025-01-25,Bandung,Pro,13,209.0,2,layanan,ya
+P00840,2025-02-12,Medan,Dasar,3,137.0,0,tidak ada,tidak
+P00841,2025-02-27,Bandung,Dasar,33,222.3,3,layanan,ya
+P00842,2025-08-14,Bandung,Dasar,32,159.9,3,harga,ya
+P00843,2025-07-07,Bandung,Dasar,46,228.1,2,layanan,ya
+P00844,2025-03-09,Medan,Pro,8,197.5,0,tidak ada,tidak
+P00845,2025-12-24,Bandung,Pro,4,196.8,3,harga,ya
+P00846,2026-08-05,Bandung,Pro,44,216.4,0,tidak ada,tidak
+P00847,2025-01-20,Surabaya,Dasar,43,145.2,2,layanan,ya
+P00848,2026-01-22,Jakarta,Pro,48,155.7,1,tidak ada,tidak
+P00849,2026-05-03,Surabaya,Dasar,1,76.7,2,layanan,ya
+P00850,2025-07-07,Jakarta,Dasar,39,153.5,1,tidak ada,tidak
+P00851,2025-08-28,Jakarta,Plus,57,94.7,1,tidak ada,tidak
+P00852,2025-12-17,Medan,Dasar,46,171.3,0,tidak ada,tidak
+P00853,2025-06-25,Jakarta,Dasar,28,122.5,0,tidak ada,tidak
+P00854,2025-04-11,Jakarta,Pro,29,186.1,0,tidak ada,tidak
+P00855,2026-05-02,Jakarta,Dasar,25,207.2,1,layanan,ya
+P00856,2026-07-05,Surabaya,Plus,4,94.8,3,layanan,ya
+P00857,2026-05-07,Jakarta,Dasar,43,131.2,1,tidak ada,tidak
+P00858,2025-10-28,Medan,Dasar,32,123.4,1,tidak ada,tidak
+P00859,2026-06-02,Jakarta,Dasar,31,224.8,1,tidak ada,tidak
+P00860,2026-02-24,Surabaya,Dasar,56,282.4,1,tidak ada,tidak
+P00861,2026-02-11,Surabaya,Dasar,44,231.1,1,layanan,ya
+P00862,2025-04-20,Medan,Dasar,57,159.0,1,tidak ada,tidak
+P00863,2025-02-07,Medan,Dasar,6,267.9,0,harga,ya
+P00864,2025-10-12,Jakarta,Dasar,57,89.2,1,tidak ada,tidak
+P00865,2025-04-21,Medan,Dasar,34,270.0,1,tidak ada,tidak
+P00866,2026-03-05,Jakarta,Pro,24,140.6,2,harga,ya
+P00867,2026-01-01,Bandung,Pro,33,40.0,1,layanan,ya
+P00868,2025-08-21,Medan,Plus,3,339.0,2,layanan,ya
+P00869,2025-11-08,Jakarta,Dasar,55,274.7,4,layanan,ya
+P00870,2025-02-09,Medan,Plus,38,118.1,2,harga,ya
+P00871,2025-11-06,Jakarta,Plus,3,190.1,2,layanan,ya
+P00872,2025-10-09,Surabaya,Plus,54,167.1,0,tidak ada,tidak
+P00873,2025-03-02,Medan,Dasar,27,186.1,0,tidak ada,tidak
+P00874,2026-05-10,Surabaya,Dasar,8,91.0,1,harga,ya
+P00875,2025-11-05,Bandung,Dasar,38,139.1,2,harga,ya
+P00876,2025-10-05,Bandung,Dasar,5,208.1,1,tidak ada,tidak
+P00877,2026-02-26,Bandung,Pro,33,193.4,0,tidak ada,tidak
+P00878,2026-08-11,Bandung,Dasar,45,252.0,1,layanan,ya
+P00879,2025-10-26,Bandung,Plus,5,184.8,1,harga,ya
+P00880,2025-12-02,Bandung,Pro,47,321.0,2,tidak ada,tidak
+P00881,2026-02-21,Medan,Plus,36,137.1,0,tidak ada,tidak
+P00882,2026-06-14,Medan,Dasar,20,195.6,1,tidak ada,tidak
+P00883,2025-08-05,Bandung,Dasar,14,65.0,0,tidak ada,tidak
+P00884,2025-01-20,Surabaya,Pro,1,104.8,0,tidak ada,tidak
+P00885,2026-02-11,Surabaya,Dasar,12,259.7,0,layanan,ya
+P00886,2026-01-14,Medan,Dasar,17,123.4,1,tidak ada,tidak
+P00887,2025-03-29,Bandung,Plus,52,211.8,1,tidak ada,tidak
+P00888,2025-11-03,Medan,Pro,31,176.3,1,tidak ada,tidak
+P00889,2025-12-22,Medan,Pro,12,117.3,3,tidak ada,tidak
+P00890,2025-08-03,Medan,Plus,44,,0,tidak ada,tidak
+P00891,2025-03-04,Surabaya,Plus,27,149.1,0,tidak ada,tidak
+P00892,2026-06-26,Jakarta,Dasar,50,150.8,2,harga,ya
+P00893,2026-01-15,Surabaya,Dasar,45,225.2,1,layanan,ya
+P00894,2025-02-25,Jakarta,Plus,56,219.1,1,tidak ada,tidak
+P00895,2025-02-27,Surabaya,Dasar,42,145.4,2,harga,ya
+P00896,2025-10-19,Medan,Plus,7,125.6,2,harga,ya
+P00897,2026-05-27,Surabaya,Dasar,33,196.9,1,harga,ya
+P00898,2025-07-03,Surabaya,Dasar,26,174.0,1,layanan,ya
+P00899,2025-05-09,Surabaya,Pro,48,241.7,1,layanan,ya
+P00900,2026-07-31,Surabaya,Dasar,10,339.3,0,harga,ya
+P00901,2026-01-24,Medan,Plus,28,230.6,2,tidak ada,tidak
+P00902,2026-04-14,Jakarta,Dasar,49,177.9,2,tidak ada,tidak
+P00903,2025-07-21,Bandung,Pro,37,169.7,1,tidak ada,tidak
+P00904,2025-05-01,Medan,Dasar,3,128.6,1,harga,ya
+P00905,2025-03-10,Bandung,Plus,49,125.6,0,tidak ada,tidak
+P00906,2025-03-18,Jakarta,Pro,22,119.8,1,tidak ada,tidak
+P00907,2025-11-26,Bandung,Dasar,41,156.3,1,tidak ada,tidak
+P00908,2025-01-15,Bandung,Dasar,39,154.4,1,tidak ada,tidak
+P00909,2025-11-11,Jakarta,Dasar,38,224.6,0,tidak ada,tidak
+P00910,2025-04-18,Bandung,Dasar,25,156.1,1,tidak ada,tidak
+P00911,2026-04-09,Medan,Plus,24,168.2,0,tidak ada,tidak
+P00912,2026-07-12,Medan,Plus,6,106.9,2,harga,ya
+P00913,2026-04-13,Surabaya,Pro,33,278.7,2,layanan,ya
+P00914,2026-06-08,Bandung,Plus,18,210.4,2,harga,ya
+P00915,2026-06-08,Jakarta,Plus,24,287.3,1,layanan,ya
+P00916,2026-04-25,Bandung,Dasar,10,227.8,3,harga,ya
+P00917,2025-10-19,Jakarta,Dasar,44,269.4,1,tidak ada,tidak
+P00918,2025-08-29,Surabaya,Pro,55,165.1,0,tidak ada,tidak
+P00919,2025-10-03,Bandung,Pro,23,223.0,0,harga,ya
+P00920,2025-10-17,Medan,Dasar,26,342.3,1,layanan,ya
+P00921,2025-04-18,Medan,Plus,28,106.6,0,tidak ada,tidak
+P00922,2025-12-12,Surabaya,Plus,5,250.6,0,layanan,ya
+P00923,2025-02-23,Bandung,Dasar,45,281.9,1,tidak ada,tidak
+P00924,2026-05-02,Surabaya,Dasar,52,205.3,2,harga,ya
+P00925,2025-02-22,Bandung,Plus,30,225.9,2,harga,ya
+P00926,2025-01-03,Surabaya,Pro,4,256.8,0,layanan,ya
+P00927,2026-06-13,Jakarta,Pro,20,,0,harga,ya
+P00928,2025-04-19,Bandung,Dasar,10,205.0,1,layanan,ya
+P00929,2025-02-08,Bandung,Dasar,49,126.7,0,tidak ada,tidak
+P00930,2025-12-15,Medan,Dasar,48,138.5,1,tidak ada,tidak
+P00931,2025-01-28,Medan,Dasar,23,142.1,2,layanan,ya
+P00932,2025-03-26,Surabaya,Pro,23,171.2,0,tidak ada,tidak
+P00933,2025-09-12,Jakarta,Dasar,50,189.0,0,harga,ya
+P00934,2026-07-17,Medan,Pro,6,207.8,0,layanan,ya
+P00935,2026-05-26,Medan,Dasar,47,92.9,1,tidak ada,tidak
+P00936,2025-01-27,Bandung,Pro,57,301.6,0,tidak ada,tidak
+P00937,2025-07-29,Bandung,Dasar,27,251.0,1,tidak ada,tidak
+P00938,2026-08-08,Bandung,Pro,45,224.6,1,tidak ada,tidak
+P00939,2025-03-30,Bandung,Plus,43,158.0,1,harga,ya
+P00940,2025-05-09,Medan,Plus,53,174.5,1,tidak ada,tidak
+P00941,2026-05-06,Bandung,Dasar,3,213.7,1,harga,ya
+P00942,2025-04-27,Jakarta,Dasar,42,205.3,0,tidak ada,tidak
+P00943,2025-03-19,Surabaya,Dasar,23,76.7,0,tidak ada,tidak
+P00944,2025-09-12,Medan,Pro,51,225.6,1,tidak ada,tidak
+P00945,2026-06-22,Surabaya,Pro,51,359.3,2,layanan,ya
+P00946,2026-01-18,Surabaya,Plus,17,66.4,2,harga,ya
+P00947,2026-08-09,Surabaya,Plus,35,241.2,2,tidak ada,tidak
+P00948,2026-08-11,Jakarta,Dasar,30,202.7,0,layanan,ya
+P00949,2026-01-09,Bandung,Pro,33,173.1,1,harga,ya
+P00950,2025-10-13,Jakarta,Plus,50,264.4,1,harga,ya
+P00951,2026-07-28,Bandung,Plus,40,107.2,1,harga,ya
+P00952,2026-06-23,Surabaya,Pro,45,190.0,0,tidak ada,tidak
+P00953,2025-11-26,Bandung,Dasar,40,270.1,2,harga,ya
+P00954,2026-06-19,Bandung,Plus,15,167.9,1,layanan,ya
+P00955,2025-09-19,Surabaya,Plus,35,154.2,1,tidak ada,tidak
+P00956,2026-08-14,Bandung,Plus,23,187.1,1,layanan,ya
+P00957,2025-08-19,Jakarta,Dasar,25,152.6,1,layanan,ya
+P00958,2025-08-04,Medan,Plus,7,275.4,0,layanan,ya
+P00959,2025-08-13,Surabaya,Pro,11,,0,tidak ada,tidak
+P00960,2025-10-12,Surabaya,Plus,21,233.8,0,layanan,ya
+P00961,2025-01-02,Bandung,Dasar,18,102.8,0,tidak ada,tidak
+P00962,2025-01-13,Surabaya,Pro,38,221.3,0,tidak ada,tidak
+P00963,2025-11-16,Jakarta,Dasar,18,173.5,1,harga,ya
+P00964,2025-08-19,Bandung,Dasar,15,40.0,2,harga,ya
+P00965,2026-08-02,Jakarta,Pro,26,179.6,3,layanan,ya
+P00966,2025-08-01,Jakarta,Plus,34,114.2,1,tidak ada,tidak
+P00967,2025-12-08,Surabaya,Dasar,59,152.6,1,tidak ada,tidak
+P00968,2025-03-16,Surabaya,Pro,31,274.9,1,layanan,ya
+P00969,2025-03-04,Medan,Plus,21,111.1,1,tidak ada,tidak
+P00970,2026-05-15,Bandung,Dasar,19,114.6,2,layanan,ya
+P00971,2025-12-25,Jakarta,Dasar,27,268.9,1,tidak ada,tidak
+P00972,2025-06-17,Surabaya,Pro,55,187.2,0,tidak ada,tidak
+P00973,2026-06-13,Medan,Pro,22,275.1,0,tidak ada,tidak
+P00974,2025-03-20,Surabaya,Dasar,15,200.0,0,layanan,ya
+P00975,2026-02-28,Jakarta,Plus,35,125.6,1,tidak ada,tidak
+P00976,2025-03-11,Jakarta,Plus,46,175.9,0,tidak ada,tidak
+P00977,2025-03-01,Surabaya,Dasar,56,255.8,0,tidak ada,tidak
+P00978,2025-01-15,Bandung,Dasar,17,238.1,2,harga,ya
+P00979,2025-12-23,Bandung,Dasar,53,180.1,2,tidak ada,tidak
+P00980,2026-03-30,Surabaya,Pro,51,183.0,1,tidak ada,tidak
+P00981,2025-06-03,Medan,Plus,23,173.1,2,harga,ya
+P00982,2025-11-16,Jakarta,Dasar,20,144.3,2,tidak ada,tidak
+P00983,2026-04-05,Surabaya,Pro,16,299.2,0,harga,ya
+P00984,2025-11-11,Surabaya,Plus,19,180.4,2,harga,ya
+P00985,2025-03-26,Medan,Dasar,53,110.2,0,tidak ada,tidak
+P00986,2025-09-06,Jakarta,Dasar,19,150.6,0,tidak ada,tidak
+P00987,2026-03-16,Bandung,Dasar,30,224.8,1,harga,ya
+P00988,2026-08-02,Surabaya,Dasar,56,219.6,2,harga,ya
+P00989,2026-05-06,Medan,Dasar,41,171.5,1,tidak ada,tidak
+P00990,2025-08-15,Medan,Dasar,8,138.8,1,harga,ya
+P00991,2025-03-10,Medan,Pro,5,181.5,1,harga,ya
+P00992,2025-10-12,Bandung,Plus,14,76.8,0,layanan,ya
+P00993,2025-07-10,Jakarta,Dasar,52,99.7,1,tidak ada,tidak
+P00994,2026-02-19,Jakarta,Pro,14,229.3,1,layanan,ya
+P00995,2025-05-16,Medan,Plus,19,150.4,1,layanan,ya
+P00996,2026-07-12,Jakarta,Pro,32,203.1,1,tidak ada,tidak
+P00997,2025-03-06,Surabaya,Pro,30,255.2,2,harga,ya
+P00998,2026-05-31,Bandung,Plus,5,220.1,0,harga,ya
+P00999,2025-05-23,Jakarta,Plus,12,181.3,1,harga,ya
+P01000,2026-06-13,Surabaya,Plus,59,311.3,0,tidak ada,tidak
+P01001,2026-07-19,Jakarta,Plus,25,221.2,3,harga,ya
+P01002,2025-04-20,Surabaya,Pro,17,158.1,0,tidak ada,tidak
+P01003,2026-07-26,Surabaya,Dasar,49,225.2,0,tidak ada,tidak
+P01004,2026-07-21,Medan,Dasar,28,205.2,0,harga,ya
+P01005,2025-07-14,Jakarta,Dasar,49,127.2,2,tidak ada,tidak
+P01006,2026-05-10,Jakarta,Pro,10,184.5,1,tidak ada,tidak
+P01007,2025-02-25,Medan,Pro,28,169.8,0,tidak ada,tidak
+P01008,2025-07-17,Bandung,Dasar,48,58.7,2,tidak ada,tidak
+P01009,2025-01-14,Surabaya,Dasar,46,169.4,2,tidak ada,tidak
+P01010,2026-04-29,Surabaya,Dasar,40,162.5,3,harga,ya
+P01011,2025-05-09,Jakarta,Pro,28,153.0,0,tidak ada,tidak
+P01012,2026-07-26,Jakarta,Plus,49,78.5,0,tidak ada,tidak
+P01013,2026-02-01,Bandung,Pro,23,158.1,2,layanan,ya
+P01014,2026-03-22,Bandung,Plus,39,177.6,1,tidak ada,tidak
+P01015,2025-08-01,Surabaya,Plus,33,186.3,3,layanan,ya
+P01016,2026-03-20,Bandung,Plus,18,110.0,0,layanan,ya
+P01017,2026-07-10,Bandung,Pro,12,219.0,1,layanan,ya
+P01018,2026-05-19,Jakarta,Pro,32,105.0,2,tidak ada,tidak
+P01019,2025-01-04,Jakarta,Dasar,19,,0,tidak ada,tidak
+P01020,2026-06-12,Medan,Plus,31,260.5,0,harga,ya
+P01021,2025-11-14,Bandung,Pro,42,137.3,0,tidak ada,tidak
+P01022,2026-04-14,Bandung,Plus,48,148.5,1,tidak ada,tidak
+P01023,2026-06-02,Bandung,Pro,46,246.2,3,tidak ada,tidak
+P01024,2025-02-16,Jakarta,Plus,31,156.3,2,layanan,ya
+P01025,2025-11-14,Bandung,Pro,4,161.7,1,layanan,ya
+P01026,2025-05-06,Surabaya,Dasar,11,193.6,1,harga,ya
+P01027,2025-09-01,Medan,Dasar,44,244.7,1,tidak ada,tidak
+P01028,2025-03-14,Bandung,Dasar,36,44.1,1,tidak ada,tidak
+P01029,2025-12-24,Medan,Dasar,49,128.9,0,tidak ada,tidak
+P01030,2025-10-07,Surabaya,Dasar,29,117.9,1,tidak ada,tidak
+P01031,2025-01-23,Bandung,Pro,27,,0,tidak ada,tidak
+P01032,2025-02-09,Bandung,Pro,15,127.3,2,harga,ya
+P01033,2025-09-19,Jakarta,Dasar,4,128.3,0,tidak ada,tidak
+P01034,2025-11-27,Bandung,Pro,9,198.6,0,tidak ada,tidak
+P01035,2026-01-14,Surabaya,Plus,41,125.3,1,tidak ada,tidak
+P01036,2026-07-09,Bandung,Pro,35,187.5,1,tidak ada,tidak
+P01037,2025-09-08,Medan,Dasar,15,204.7,0,harga,ya
+P01038,2026-08-12,Medan,Plus,22,,1,harga,ya
+P01039,2026-07-28,Medan,Dasar,38,188.0,0,tidak ada,tidak
+P01040,2025-01-23,Jakarta,Dasar,23,280.7,0,layanan,ya
+P01041,2025-05-04,Medan,Dasar,23,199.8,1,harga,ya
+P01042,2026-02-14,Bandung,Dasar,16,140.8,2,harga,ya
+P01043,2025-03-28,Medan,Dasar,38,176.0,2,harga,ya
+P01044,2025-03-27,Bandung,Dasar,53,123.7,2,tidak ada,tidak
+P01045,2026-05-21,Bandung,Dasar,16,196.6,0,tidak ada,tidak
+P01046,2026-06-02,Bandung,Plus,18,232.9,0,tidak ada,tidak
+P01047,2026-02-01,Medan,Plus,29,129.7,0,tidak ada,tidak
+P01048,2025-01-19,Medan,Pro,12,167.2,2,tidak ada,tidak
+P01049,2026-03-23,Bandung,Pro,31,,2,harga,ya
+P01050,2025-03-03,Surabaya,Plus,53,149.5,0,tidak ada,tidak
+P01051,2026-01-18,Bandung,Dasar,38,191.5,2,tidak ada,tidak
+P01052,2025-07-14,Bandung,Plus,10,117.2,1,tidak ada,tidak
+P01053,2026-08-15,Medan,Dasar,12,129.8,2,harga,ya
+P01054,2025-01-04,Medan,Dasar,5,148.6,0,harga,ya
+P01055,2025-01-25,Bandung,Dasar,57,310.6,0,harga,ya
+P01056,2026-02-02,Surabaya,Dasar,21,155.5,1,layanan,ya
+P01057,2025-02-01,Medan,Plus,18,148.2,0,layanan,ya
+P01058,2025-05-04,Surabaya,Dasar,51,146.2,1,tidak ada,tidak
+P01059,2026-08-05,Medan,Plus,19,170.1,1,harga,ya
+P01060,2026-03-08,Jakarta,Dasar,14,219.4,0,harga,ya
+P01061,2025-05-26,Jakarta,Dasar,16,191.4,0,layanan,ya
+P01062,2026-07-24,Bandung,Dasar,24,303.5,1,harga,ya
+P01063,2026-04-24,Medan,Pro,4,192.8,1,layanan,ya
+P01064,2025-10-10,Surabaya,Plus,38,266.8,0,tidak ada,tidak
+P01065,2025-03-13,Jakarta,Dasar,25,196.6,1,harga,ya
+P01066,2025-10-10,Jakarta,Plus,58,216.3,3,tidak ada,tidak
+P01067,2025-05-31,Jakarta,Plus,46,93.4,1,tidak ada,tidak
+P01068,2026-08-21,Jakarta,Dasar,23,172.4,0,layanan,ya
+P01069,2025-12-17,Medan,Dasar,42,175.9,1,tidak ada,tidak
+P01070,2025-07-08,Bandung,Dasar,48,165.4,2,layanan,ya
+P01071,2026-01-11,Medan,Plus,12,50.8,1,layanan,ya
+P01072,2026-06-16,Medan,Pro,10,232.8,1,harga,ya
+P01073,2025-04-19,Medan,Dasar,9,156.8,0,layanan,ya
+P01074,2026-03-04,Bandung,Dasar,3,153.7,0,layanan,ya
+P01075,2025-07-22,Medan,Dasar,19,164.7,0,tidak ada,tidak
+P01076,2025-01-06,Bandung,Plus,47,166.3,1,tidak ada,tidak
+P01077,2025-07-31,Medan,Dasar,46,204.4,0,tidak ada,tidak
+P01078,2025-06-28,Jakarta,Plus,23,103.7,2,tidak ada,tidak
+P01079,2025-05-26,Medan,Pro,29,124.1,1,tidak ada,tidak
+P01080,2026-03-09,Jakarta,Plus,46,197.4,0,tidak ada,tidak
+P01081,2026-04-04,Bandung,Plus,55,188.7,1,tidak ada,tidak
+P01082,2025-01-28,Surabaya,Dasar,17,157.4,1,layanan,ya
+P01083,2026-03-19,Surabaya,Dasar,39,145.6,2,layanan,ya
+P01084,2026-05-30,Jakarta,Dasar,36,,1,tidak ada,tidak
+P01085,2025-12-06,Surabaya,Plus,37,176.5,0,tidak ada,tidak
+P01086,2026-07-02,Medan,Dasar,48,250.8,0,tidak ada,tidak
+P01087,2025-08-25,Medan,Dasar,46,116.5,1,tidak ada,tidak
+P01088,2026-04-01,Bandung,Pro,24,271.4,0,harga,ya
+P01089,2025-01-18,Medan,Pro,45,,1,tidak ada,tidak
+P01090,2026-05-02,Bandung,Dasar,4,152.8,1,layanan,ya
+P01091,2026-03-23,Bandung,Pro,21,227.0,0,tidak ada,tidak
+P01092,2025-12-25,Jakarta,Dasar,13,92.0,1,layanan,ya
+P01093,2025-06-20,Bandung,Dasar,16,76.1,0,tidak ada,tidak
+P01094,2026-05-01,Surabaya,Pro,54,102.6,1,tidak ada,tidak
+P01095,2025-08-16,Bandung,Pro,26,,1,tidak ada,tidak
+P01096,2025-10-08,Surabaya,Dasar,5,160.5,1,layanan,ya
+P01097,2026-02-22,Bandung,Plus,29,149.1,2,tidak ada,tidak
+P01098,2025-09-03,Bandung,Dasar,5,186.0,2,layanan,ya
+P01099,2025-04-03,Bandung,Pro,9,51.9,1,layanan,ya
+P01100,2026-02-26,Jakarta,Dasar,23,209.7,1,tidak ada,tidak
+P01101,2025-04-20,Bandung,Dasar,27,94.8,3,layanan,ya
+P01102,2025-10-07,Jakarta,Dasar,14,140.3,2,harga,ya
+P01103,2025-11-27,Surabaya,Plus,38,155.2,0,tidak ada,tidak
+P01104,2025-07-06,Bandung,Plus,30,110.6,0,tidak ada,tidak
+P01105,2025-09-03,Bandung,Pro,9,97.7,0,tidak ada,tidak
+P01106,2025-06-08,Surabaya,Dasar,49,119.6,0,tidak ada,tidak
+P01107,2026-02-12,Bandung,Pro,9,179.3,2,layanan,ya
+P01108,2025-09-20,Medan,Pro,22,215.4,1,tidak ada,tidak
+P01109,2026-01-14,Bandung,Plus,11,213.9,0,layanan,ya
+P01110,2025-08-18,Jakarta,Dasar,56,120.3,1,tidak ada,tidak
+P01111,2026-04-27,Jakarta,Dasar,17,132.5,0,layanan,ya
+P01112,2026-03-29,Surabaya,Dasar,52,124.8,1,tidak ada,tidak
+P01113,2025-03-12,Surabaya,Dasar,57,207.0,2,tidak ada,tidak
+P01114,2026-04-16,Medan,Plus,13,57.8,0,tidak ada,tidak
+P01115,2025-11-07,Bandung,Dasar,2,254.3,0,harga,ya
+P01116,2026-04-24,Medan,Dasar,1,150.9,1,harga,ya
+P01117,2026-02-15,Surabaya,Dasar,11,133.0,0,harga,ya
+P01118,2026-05-22,Bandung,Plus,24,200.4,1,tidak ada,tidak
+P01119,2026-07-06,Medan,Dasar,10,242.0,4,harga,ya
+P01120,2025-08-06,Surabaya,Plus,57,200.6,0,tidak ada,tidak
+P01121,2025-01-01,Surabaya,Plus,28,243.2,1,harga,ya
+P01122,2025-08-10,Bandung,Dasar,51,188.1,0,tidak ada,tidak
+P01123,2026-03-28,Medan,Plus,1,253.8,0,tidak ada,tidak
+P01124,2026-05-18,Medan,Dasar,8,254.7,0,layanan,ya
+P01125,2026-02-07,Jakarta,Plus,28,174.0,0,tidak ada,tidak
+P01126,2025-04-19,Jakarta,Plus,10,266.4,0,layanan,ya
+P01127,2025-01-27,Medan,Dasar,10,189.9,1,harga,ya
+P01128,2026-02-26,Bandung,Dasar,2,185.2,0,harga,ya
+P01129,2026-05-07,Surabaya,Plus,16,124.7,1,layanan,ya
+P01130,2025-11-11,Surabaya,Pro,46,162.7,1,tidak ada,tidak
+P01131,2025-04-10,Surabaya,Pro,47,226.7,1,tidak ada,tidak
+P01132,2026-02-04,Medan,Plus,31,101.2,2,harga,ya
+P01133,2025-12-18,Bandung,Pro,11,,1,layanan,ya
+P01134,2026-02-23,Medan,Dasar,27,200.9,0,harga,ya
+P01135,2025-01-04,Medan,Pro,37,196.7,0,tidak ada,tidak
+P01136,2026-02-06,Bandung,Dasar,9,47.6,1,harga,ya
+P01137,2026-07-27,Jakarta,Pro,24,173.8,1,tidak ada,tidak
+P01138,2025-05-22,Jakarta,Plus,49,,1,tidak ada,tidak
+P01139,2026-06-23,Jakarta,Dasar,25,134.2,1,tidak ada,tidak
+P01140,2025-01-15,Bandung,Plus,28,185.4,1,tidak ada,tidak
+P01141,2025-01-01,Bandung,Pro,49,40.0,1,tidak ada,tidak
+P01142,2026-07-26,Jakarta,Dasar,40,220.3,1,layanan,ya
+P01143,2025-07-16,Jakarta,Plus,10,140.3,2,layanan,ya
+P01144,2026-06-23,Medan,Dasar,36,232.3,0,tidak ada,tidak
+P01145,2025-11-18,Jakarta,Plus,55,69.4,1,tidak ada,tidak
+P01146,2025-10-30,Surabaya,Dasar,13,221.5,1,layanan,ya
+P01147,2025-02-07,Bandung,Plus,53,165.8,1,tidak ada,tidak
+P01148,2026-02-01,Surabaya,Dasar,35,228.5,1,layanan,ya
+P01149,2025-09-01,Jakarta,Dasar,40,124.5,0,tidak ada,tidak
+P01150,2025-02-24,Jakarta,Pro,20,142.9,0,tidak ada,tidak
+P01151,2025-09-04,Surabaya,Dasar,3,314.5,0,harga,ya
+P01152,2025-10-03,Bandung,Pro,2,130.2,3,harga,ya
+P01153,2026-01-29,Medan,Dasar,40,137.6,0,tidak ada,tidak
+P01154,2025-12-19,Surabaya,Dasar,58,163.4,2,tidak ada,tidak
+P01155,2026-04-01,Surabaya,Pro,36,118.6,1,harga,ya
+P01156,2026-02-24,Jakarta,Dasar,22,251.4,2,harga,ya
+P01157,2026-06-10,Medan,Plus,46,283.5,1,layanan,ya
+P01158,2025-05-12,Medan,Pro,56,137.8,1,tidak ada,tidak
+P01159,2026-06-20,Medan,Pro,13,76.4,1,layanan,ya
+P01160,2025-02-25,Jakarta,Plus,7,250.3,1,layanan,ya
+P01161,2025-03-02,Jakarta,Dasar,57,246.5,0,tidak ada,tidak
+P01162,2026-07-31,Surabaya,Plus,3,229.3,2,harga,ya
+P01163,2025-01-28,Medan,Dasar,53,249.4,2,tidak ada,tidak
+P01164,2026-05-25,Bandung,Dasar,9,127.9,2,layanan,ya
+P01165,2025-06-29,Surabaya,Dasar,7,169.9,1,harga,ya
+P01166,2025-04-18,Bandung,Dasar,17,97.0,0,tidak ada,tidak
+P01167,2025-03-30,Bandung,Dasar,19,94.9,0,tidak ada,tidak
+P01168,2026-05-09,Surabaya,Plus,20,238.9,0,harga,ya
+P01169,2025-03-14,Jakarta,Dasar,2,139.7,0,layanan,ya
+P01170,2026-05-03,Bandung,Plus,51,316.8,2,layanan,ya
+P01171,2025-07-01,Jakarta,Dasar,50,184.5,2,tidak ada,tidak
+P01172,2025-04-19,Surabaya,Plus,41,141.6,1,tidak ada,tidak
+P01173,2025-03-03,Medan,Plus,54,227.9,0,tidak ada,tidak
+P01174,2026-04-28,Medan,Dasar,56,288.1,0,tidak ada,tidak
+P01175,2025-06-21,Surabaya,Plus,59,209.2,1,tidak ada,tidak
+P01176,2025-08-18,Surabaya,Plus,23,107.0,0,layanan,ya
+P01177,2026-01-21,Medan,Pro,37,202.3,1,tidak ada,tidak
+P01178,2025-07-20,Jakarta,Plus,46,262.5,0,tidak ada,tidak
+P01179,2025-03-09,Surabaya,Pro,40,150.4,0,tidak ada,tidak
+P01180,2025-04-07,Jakarta,Pro,47,133.6,1,tidak ada,tidak
+P01181,2026-01-27,Bandung,Plus,41,241.0,2,tidak ada,tidak
+P01182,2025-12-21,Jakarta,Dasar,23,188.4,1,layanan,ya
+P01183,2026-02-11,Jakarta,Dasar,34,113.8,1,tidak ada,tidak
+P01184,2026-01-03,Jakarta,Dasar,12,157.2,2,layanan,ya
+P01185,2025-02-06,Bandung,Plus,57,134.7,0,tidak ada,tidak
+P01186,2025-11-03,Jakarta,Plus,53,197.8,1,tidak ada,tidak
+P01187,2025-04-28,Medan,Pro,36,186.6,1,tidak ada,tidak
+P01188,2025-03-01,Medan,Dasar,46,249.0,0,tidak ada,tidak
+P01189,2025-04-24,Medan,Dasar,20,222.6,2,layanan,ya
+P01190,2026-04-23,Surabaya,Plus,23,,1,harga,ya
+P01191,2025-09-05,Surabaya,Plus,31,204.4,0,layanan,ya
+P01192,2025-07-10,Medan,Dasar,16,233.8,1,harga,ya
+P01193,2025-10-25,Jakarta,Dasar,2,207.4,3,layanan,ya
+P01194,2025-06-08,Bandung,Dasar,24,241.8,1,harga,ya
+P01195,2026-01-06,Jakarta,Dasar,43,147.0,2,tidak ada,tidak
+P01196,2026-01-20,Bandung,Dasar,16,123.0,0,harga,ya
+P01197,2026-01-10,Bandung,Dasar,41,235.8,1,layanan,ya
+P01198,2025-04-21,Surabaya,Dasar,36,116.1,2,layanan,ya
+P01199,2025-09-06,Surabaya,Dasar,25,50.4,1,harga,ya
