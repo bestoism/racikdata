@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+:root {
+  --dasar: #080908;
+  --bidang: #101110;
+  --panel: #171917;
+  --naik: #202320;
+  --garis: #2b2f2a;
+  --teks: #f1f3ec;
+  --redup: #a4aa9c;
+  --lime: #d9f938;
+  --tinta: #12150a;
+  --seri1: #7f9720;
+  --seri2: #9b7fea;
+  --baik: #4cc47f;
+  --awas: #f0b13c;
+  --buruk: #ff7466;
+  --radius-area: 22px;
+  --radius-panel: 18px;
+  --radius-isi: 12px;
+  --radius-tombol: 8px;
+}
+
+@theme inline {
+  --color-dasar: var(--dasar);
+  --color-bidang: var(--bidang);
+  --color-panel: var(--panel);
+  --color-naik: var(--naik);
+  --color-garis: var(--garis);
+  --color-teks: var(--teks);
+  --color-redup: var(--redup);
+  --color-lime: var(--lime);
+  --color-tinta: var(--tinta);
+  --color-seri1: var(--seri1);
+  --color-seri2: var(--seri2);
+  --color-baik: var(--baik);
+  --color-awas: var(--awas);
+  --color-buruk: var(--buruk);
+  --font-sans: var(--font-hanken-grotesk), "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --radius-area: var(--radius-area);
+  --radius-panel: var(--radius-panel);
+  --radius-isi: var(--radius-isi);
+  --radius-tombol: var(--radius-tombol);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--dasar);
+  color: var(--teks);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-x: clip;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.kerangka-aplikasi {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar-utama {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  background-color: var(--dasar);
+}
+
+.area-kerja {
+  background-color: var(--bidang);
+  margin: 10px 10px 10px 0;
+  border-radius: var(--radius-area);
+  border: 1px solid var(--garis);
+  padding: 26px;
+  min-width: 0;
+}
+
+.tombol-menu-mobile {
+  display: none;
+}
+
+.tombol-tutup-mobile {
+  display: none;
+}
+
+.lapis-gelap-mobile {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .kerangka-aplikasi {
+    display: block;
+  }
+
+  .sidebar-utama {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 250px;
+    max-width: 82vw;
+    height: 100dvh;
+    background-color: var(--dasar);
+    border-right: 1px solid var(--garis);
+    z-index: 30;
+    transform: translateX(-101%);
+    visibility: hidden;
+    transition: transform 0.18s ease, visibility 0.18s ease;
+  }
+
+  .sidebar-utama[data-terbuka="true"] {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .area-kerja {
+    margin: 0;
+    border-radius: 0;
+    border: 0;
+    padding: 18px 14px;
+    min-height: 100vh;
+  }
+
+  .tombol-menu-mobile {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .tombol-tutup-mobile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lapis-gelap-mobile[data-terbuka="true"] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    z-index: 20;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

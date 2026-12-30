@@ -1,0 +1,80 @@
+name: Pemeriksaan CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    name: Pytest dan Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Pasang dependensi Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r "mesin/requirements-dev.txt" -r "backend/requirements.txt" -r "backend/requirements-dev.txt"
+
+      - name: Jalankan Ruff untuk backend
+        run: python -m ruff check "backend"
+
+      - name: Jalankan pytest mesin dan backend
+        run: python -m pytest "mesin/tests" "backend/tests"
+
+  frontend:
+    name: Lint, TypeScript, Build, dan Playwright
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "frontend/package-lock.json"
+
+      - name: Pasang dependensi frontend
+        run: npm ci
+
+      - name: Pasang browser Chromium untuk Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Jalankan ESLint
+        run: npm run lint
+
+      - name: Periksa tipe TypeScript
+        run: npx tsc --noEmit
+
+      - name: Build produksi Next.js
+        run: npm run build
+
+      - name: Pastikan tidak ada sb_secret_ di hasil build
+        run: |
+          if grep -R "sb_secret_" ".next"; then
+            echo "Ditemukan sb_secret_ di hasil build frontend."
+            exit 1
+          fi
+
+      - name: Jalankan tes Playwright
+        run: npx playwright test
+
+      - name: Simpan laporan Playwright jika gagal
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
