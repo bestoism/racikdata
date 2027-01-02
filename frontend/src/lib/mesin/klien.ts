@@ -21,6 +21,7 @@ import {
   type OpsiPrediksi,
   type PermintaanWorker,
   type ProgresWorker,
+  type SaranLatihan,
   type SaranResep,
   type TemuanKebocoran,
   type TugasModel,
@@ -275,6 +276,17 @@ export class KlienMesin {
     return this.kirim<HasilTerapkanResep>(
       "terapkanResep",
       { resep, mode },
+      { onProgres },
+    );
+  }
+
+  sarankanLatihan(
+    target: string,
+    onProgres?: (progres: ProgresWorker) => void,
+  ): Promise<SaranLatihan> {
+    return this.kirim<SaranLatihan>(
+      "sarankanLatihan",
+      { target },
       { onProgres },
     );
   }

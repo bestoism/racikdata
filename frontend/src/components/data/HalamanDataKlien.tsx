@@ -8,6 +8,7 @@ import { adalahUuid } from "@/lib/auth/tujuan";
 import { ambilKolomDataPribadi } from "@/lib/kontrak/validasi";
 import { KlienMesin } from "@/lib/mesin/klien";
 import { BATAS_UKURAN_FILE_BYTE } from "@/lib/mesin/konstanta";
+import { VERSI_MESIN_AWAL } from "@/lib/mesin/versi";
 import {
   DAFTAR_TIPE_KOLOM,
   GalatMesin,
@@ -24,6 +25,7 @@ import {
   daftarVersi,
   hapusSemuaVersiProyek,
   hapusVersiTunggalLokal,
+  hitungDampakHapusVersi,
   hitungSha256,
   hitungStatusKontrakVersi,
   perbaruiKoreksiTipe,
@@ -141,7 +143,7 @@ export function HalamanDataKlien({
   const { pengguna, pemilikId, memuat: memuatAuth } = useAuth();
 
   const klienRef = useRef<KlienMesin | null>(null);
-  const versiMesinRef = useRef<string>("0.1.5");
+  const versiMesinRef = useRef<string>(VERSI_MESIN_AWAL);
   const hashMesinRef = useRef<string>("");
   const generasiRef = useRef<number>(0);
   const inputFileRef = useRef<HTMLInputElement>(null);
@@ -182,6 +184,10 @@ export function HalamanDataKlien({
   const [konfirmasiHapusVersiId, setKonfirmasiHapusVersiId] = useState<
     string | null
   >(null);
+  const [dampakHapusVersi, setDampakHapusVersi] = useState<{
+    jumlahEksperimen: number;
+    jumlahModel: number;
+  }>({ jumlahEksperimen: 0, jumlahModel: 0 });
 
   const versiAktif = daftar.find((item) => item.id === versiAktifId) ?? null;
   const kontrakAktif =
@@ -921,6 +927,21 @@ export function HalamanDataKlien({
     }
   }
 
+  async function bukaKonfirmasiHapusVersi(versi: VersiDataset): Promise<void> {
+    setKonfirmasiHapusVersiId(versi.id);
+    try {
+      const dampak = await hitungDampakHapusVersi(
+        pemilikId,
+        proyekId,
+        versi.id,
+        versi.datasetCloudId,
+      );
+      setDampakHapusVersi(dampak);
+    } catch {
+      setDampakHapusVersi({ jumlahEksperimen: 0, jumlahModel: 0 });
+    }
+  }
+
   async function hapusVersiSatuan(target: VersiDataset): Promise<void> {
     setGalatAksi("");
     setInfoPesan("");
@@ -935,7 +956,12 @@ export function HalamanDataKlien({
           target,
         );
       } else {
-        await hapusVersiTunggalLokal(pemilikId, proyekId, target.id);
+        await hapusVersiTunggalLokal(
+          pemilikId,
+          proyekId,
+          target.id,
+          target.datasetCloudId,
+        );
       }
 
       const sisa = daftar.filter((v) => v.id !== target.id);
@@ -1541,8 +1567,15 @@ export function HalamanDataKlien({
                       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-garis/60 px-3.5 py-1.5 text-[12px]">
                         {sedangKonfirmasiHapus ? (
                           <>
-                            <span className="text-awas">
+                            <span
+                              data-testid={`info-dampak-hapus-${versi.nomor}`}
+                              className="text-awas"
+                            >
                               Hapus Versi {versi.nomor}?
+                              {dampakHapusVersi.jumlahEksperimen > 0 ||
+                              dampakHapusVersi.jumlahModel > 0
+                                ? ` ${dampakHapusVersi.jumlahEksperimen} eksperimen dan ${dampakHapusVersi.jumlahModel} model di browser ini juga akan ikut terhapus.`
+                                : ""}
                             </span>
                             <button
                               type="button"
@@ -1566,7 +1599,7 @@ export function HalamanDataKlien({
                             type="button"
                             disabled={sedangProses}
                             data-testid={`tombol-hapus-versi-${versi.nomor}`}
-                            onClick={() => setKonfirmasiHapusVersiId(versi.id)}
+                            onClick={() => void bukaKonfirmasiHapusVersi(versi)}
                             className="rounded-tombol border border-garis bg-naik px-2.5 py-0.5 text-[11px] text-redup hover:border-buruk hover:text-buruk"
                           >
                             Hapus versi

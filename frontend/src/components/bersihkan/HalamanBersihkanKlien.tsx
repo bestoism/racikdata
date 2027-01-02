@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/KonteksAuth";
 import { adalahUuid } from "@/lib/auth/tujuan";
 import { ambilKolomDataPribadi } from "@/lib/kontrak/validasi";
 import { KlienMesin } from "@/lib/mesin/klien";
+import { VERSI_MESIN_AWAL } from "@/lib/mesin/versi";
 import {
   GalatMesin,
   type FormatTanggalResep,
@@ -100,7 +101,7 @@ export function HalamanBersihkanKlien({
 
   const klienRef = useRef<KlienMesin | null>(null);
   const versiDiWorkerRef = useRef<string | null>(null);
-  const versiMesinRef = useRef<string>("0.1.5");
+  const versiMesinRef = useRef<string>(VERSI_MESIN_AWAL);
   const hashMesinRef = useRef<string>("");
   const generasiRef = useRef<number>(0);
   const pemilikSebelumnyaRef = useRef<string>(pemilikId);

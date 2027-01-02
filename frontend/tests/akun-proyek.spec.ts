@@ -433,10 +433,12 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
     const datasetDb: Array<Record<string, unknown>> = [];
     const kontrakDb: Array<Record<string, unknown>> = [];
     const pemeriksaanDb: Array<Record<string, unknown>> = [];
+    const eksperimenDb: Array<Record<string, unknown>> = [];
     const payloadDatasetTerkirim: Array<Record<string, unknown>> = [];
     const urutanStatusKontrakTerkirim: string[] = [];
     const payloadKontrakTerkirim: Array<Record<string, unknown>> = [];
     const payloadPemeriksaanTerkirim: Array<Record<string, unknown>> = [];
+    const payloadEksperimenTerkirim: Array<Record<string, unknown>> = [];
     let gagalkanDatasetPertama = true;
     let gagalkanHapusCloud = false;
 
@@ -445,6 +447,7 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
     const idKontrakDraf = "11111111-1111-4111-8111-aaaaaaaa0003";
     const idPeriksaDataset = "22222222-2222-4222-8222-bbbbbbbb0001";
     const idPeriksaFileBaru = "22222222-2222-4222-8222-bbbbbbbb0002";
+    const idEksperimenCoba = "33333333-3333-4333-8333-cccccccc0001";
 
     await page.route("**/auth/v1/**", async (route) => {
       const url = route.request().url();
@@ -669,6 +672,41 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
         }
       }
 
+      if (path.endsWith("/eksperimen")) {
+        if (method === "GET") {
+          const pid =
+            url.searchParams.get("proyek_id")?.replace(/^eq\./, "") ?? "";
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(
+              eksperimenDb.filter((e) => e.proyek_id === pid),
+            ),
+          });
+        }
+
+        if (method === "POST") {
+          const body = JSON.parse(req.postData() ?? "{}") as Record<
+            string,
+            unknown
+          >;
+          payloadEksperimenTerkirim.push(body);
+          const sudah = eksperimenDb.some((e) => e.id === body.id);
+          if (!sudah) {
+            eksperimenDb.push({
+              user_id: USER_A.id,
+              dibuat: new Date().toISOString(),
+              ...body,
+            });
+          }
+          return route.fulfill({
+            status: 201,
+            contentType: "application/json",
+            body: JSON.stringify(body),
+          });
+        }
+      }
+
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -676,7 +714,7 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
       });
     });
 
-    // Tanam 1 versi data, 3 kontrak (draf, aktif, usang), dan 2 pemeriksaan di mode coba (IndexedDB v3)
+    // Tanam 2 versi data, 3 kontrak, 2 pemeriksaan, 1 eksperimen & model joblib di mode coba (IndexedDB v4)
     await page.goto("/");
     await tanamSesiKeStorageAktif(page, buatSesiPalsu(USER_A));
     await page.evaluate(
@@ -686,9 +724,10 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
         idDraf,
         idPeriksaDs,
         idPeriksaBaru,
+        idEksCoba,
       }) => {
         await new Promise<void>((resolve, reject) => {
-          const req = indexedDB.open("racikdata_lokal", 3);
+          const req = indexedDB.open("racikdata_lokal", 4);
           req.onupgradeneeded = () => {
             const db = req.result;
             if (!db.objectStoreNames.contains("versi_dataset")) {
@@ -722,11 +761,35 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
                 unique: false,
               });
             }
+            if (!db.objectStoreNames.contains("eksperimen_lokal")) {
+              const es = db.createObjectStore("eksperimen_lokal", {
+                keyPath: "id",
+              });
+              es.createIndex("pemilikId", "pemilikId", { unique: false });
+              es.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
+                unique: false,
+              });
+            }
+            if (!db.objectStoreNames.contains("model_lokal")) {
+              const ms = db.createObjectStore("model_lokal", {
+                keyPath: "id",
+              });
+              ms.createIndex("pemilikId", "pemilikId", { unique: false });
+              ms.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
+                unique: false,
+              });
+            }
           };
           req.onsuccess = () => {
             const db = req.result;
             const tx = db.transaction(
-              ["versi_dataset", "kontrak_lokal", "pemeriksaan_lokal"],
+              [
+                "versi_dataset",
+                "kontrak_lokal",
+                "pemeriksaan_lokal",
+                "eksperimen_lokal",
+                "model_lokal",
+              ],
               "readwrite",
             );
             tx.objectStore("versi_dataset").put({
@@ -986,6 +1049,77 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
               dibuat: "2026-12-30T02:20:00.000Z",
             });
 
+            tx.objectStore("eksperimen_lokal").put({
+              id: idEksCoba,
+              pemilikId: "coba",
+              proyekId: "awal",
+              nama: "kota (klasifikasi)",
+              tugas: "klasifikasi",
+              target: "kota",
+              datasetId: "coba::awal::v1",
+              datasetVersi: 1,
+              datasetNama: "pelanggan.csv",
+              datasetSha256: "c".repeat(64),
+              kontrakNama: "pelanggan",
+              kontrakVersi: "2.0.0",
+              kontrakStatus: "lolos",
+              versiMesin: "0.1.6",
+              hashMesin: "abc123def456",
+              algoritma: ["logistic_regression"],
+              konfigurasi: {
+                split: "acak",
+                porsi_uji: 0.2,
+                lipatan: 5,
+                buang: [],
+                acak: 42,
+              },
+              kolomBocorDipakai: [],
+              hasil: {
+                tugas: "klasifikasi",
+                peringatan: [],
+                target: "kota",
+                metrik: "f1_makro",
+                papan: [
+                  {
+                    algoritma: "logistic_regression",
+                    rata_rata: 0.81,
+                    simpangan: 0.02,
+                  },
+                ],
+                pemenang: "logistic_regression",
+                uji: { f1_makro: 0.82, akurasi_seimbang: 0.82, akurasi: 0.83 },
+                uji_dasar: {
+                  f1_makro: 0.34,
+                  akurasi_seimbang: 0.5,
+                  akurasi: 0.52,
+                },
+                baris: { latih: 80, uji: 20, target_kosong: 0 },
+                fitur: ["biaya_ribu"],
+                konfigurasi: { split: "acak", porsi_uji: 0.2, lipatan: 5, acak: 42 },
+                penting: [{ fitur: "biaya_ribu", nilai: 0.2 }],
+                kelas: ["Bandung", "Jakarta"],
+                matriks: [
+                  [9, 1],
+                  [2, 8],
+                ],
+              },
+              modelTersimpan: true,
+              modelUkuranByte: 16,
+              tersinkronCloud: false,
+              dibuat: "2026-12-30T02:30:00.000Z",
+            });
+            tx.objectStore("model_lokal").put({
+              id: idEksCoba,
+              pemilikId: "coba",
+              proyekId: "awal",
+              eksperimenId: idEksCoba,
+              datasetId: "coba::awal::v1",
+              versiMesin: "0.1.6",
+              ukuranByte: 16,
+              bytes: new Uint8Array([1, 2, 3, 4]).buffer,
+              dibuat: "2026-12-30T02:30:00.000Z",
+            });
+
             tx.oncomplete = () => {
               db.close();
               resolve();
@@ -1001,6 +1135,7 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
         idDraf: idKontrakDraf,
         idPeriksaDs: idPeriksaDataset,
         idPeriksaBaru: idPeriksaFileBaru,
+        idEksCoba: idEksperimenCoba,
       },
     );
 
@@ -1153,6 +1288,19 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
     );
     expect(typeof periksaDsCloud?.dataset_id).toBe("string");
 
+    // Pastikan eksperimen mode coba ikut dipindahkan dengan dataset_id benar, tanpa model joblib, dan kelas/matriks target pribadi disamarkan
+    expect(eksperimenDb.length).toBe(1);
+    const payloadEksCloud = payloadEksperimenTerkirim.find(
+      (e) => e.id === idEksperimenCoba,
+    )!;
+    expect(payloadEksCloud.dataset_id).toBe(cloudV1.id);
+    expect(payloadEksCloud.jalur_model).toBeNull();
+    const teksEksCloud = JSON.stringify(payloadEksCloud);
+    expect(teksEksCloud).not.toContain("Bandung");
+    expect(teksEksCloud).not.toContain("Jakarta");
+    expect(teksEksCloud).not.toContain('"matriks"');
+    expect(teksEksCloud).toContain('"kelas_disamarkan":true');
+
     const kunciKolomDiizinkan = new Set([
       "nama",
       "tipe",
@@ -1210,7 +1358,13 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
           req.onsuccess = () => {
             const db = req.result;
             const tx = db.transaction(
-              ["versi_dataset", "kontrak_lokal", "pemeriksaan_lokal"],
+              [
+                "versi_dataset",
+                "kontrak_lokal",
+                "pemeriksaan_lokal",
+                "eksperimen_lokal",
+                "model_lokal",
+              ],
               "readonly",
             );
             const r1 = tx
@@ -1225,9 +1379,23 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
               .objectStore("pemeriksaan_lokal")
               .index("pemilik_proyek")
               .getAll(IDBKeyRange.only([uid, pid]));
+            const r4 = tx
+              .objectStore("eksperimen_lokal")
+              .index("pemilik_proyek")
+              .getAll(IDBKeyRange.only([uid, pid]));
+            const r5 = tx
+              .objectStore("model_lokal")
+              .index("pemilik_proyek")
+              .getAll(IDBKeyRange.only([uid, pid]));
             tx.oncomplete = () => {
               db.close();
-              resolve(r1.result.length + r2.result.length + r3.result.length);
+              resolve(
+                r1.result.length +
+                  r2.result.length +
+                  r3.result.length +
+                  r4.result.length +
+                  r5.result.length,
+              );
             };
             tx.onerror = () => reject(tx.error);
           };

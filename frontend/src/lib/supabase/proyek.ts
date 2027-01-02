@@ -4,12 +4,15 @@ import {
   sanitasiKontrakUntukSimpan,
   sanitasiTemuanUntukSimpan,
 } from "@/lib/kontrak/validasi";
+import { buatPayloadEksperimenCloud } from "@/lib/model/penjelasan";
 import { sanitasiResepUntukCloud } from "@/lib/resep/sanitasi";
 import {
   GalatPenyimpanan,
   PEMILIK_COBA,
   ambilCheckpointMigrasi,
+  daftarEksperimenLokal,
   daftarKontrakLokal,
+  daftarModelLokal,
   daftarPemeriksaanLokal,
   daftarVersi,
   hapusCheckpointMigrasi,
@@ -17,10 +20,13 @@ import {
   hapusVersiTunggalLokal,
   salinKontrakLangsungLokal,
   simpanCheckpointMigrasi,
+  simpanEksperimenLokal,
+  simpanModelLokal,
   simpanPemeriksaanLokal,
   simpanVersiBaru,
   type VersiDataset,
 } from "@/lib/penyimpanan/indexeddb";
+import { ambilDaftarEksperimenCloud } from "@/lib/supabase/eksperimen";
 import {
   ambilDaftarKontrakCloud,
   ambilRiwayatPemeriksaanCloud,
@@ -245,8 +251,13 @@ export async function hapusDatasetCloudLaluLokal(
     }
   }
 
-  // 2. Setelah server berhasil (atau belum pernah disinkronkan), hapus salinan lokal.
-  await hapusVersiTunggalLokal(userId, proyekId, versi.id);
+  // 2. Setelah server berhasil (atau belum pernah disinkronkan), hapus salinan lokal beserta eksperimen & modelnya.
+  await hapusVersiTunggalLokal(
+    userId,
+    proyekId,
+    versi.id,
+    versi.datasetCloudId,
+  );
 }
 
 export async function perbaruiKoreksiTipeCloud(
@@ -515,6 +526,76 @@ export async function pindahkanModeCobaKeAkun(
         proyekId: proyek.id,
         datasetId: datasetCloudId,
       });
+    }
+  }
+
+  // 5b. Pindahkan eksperimen mode coba (metadata tersanitasi ke Supabase dengan dataset_id benar, model joblib hanya di IndexedDB).
+  const eksperimenCoba = await daftarEksperimenLokal(
+    PEMILIK_COBA,
+    input.sumberProyekId,
+  );
+  if (eksperimenCoba.length > 0) {
+    const eksperimenSudahCloud = await ambilDaftarEksperimenCloud(
+      klien,
+      proyek.id,
+    );
+    const idEksCloud = new Set(eksperimenSudahCloud.map((e) => e.id));
+    const modelCoba = await daftarModelLokal(
+      PEMILIK_COBA,
+      input.sumberProyekId,
+    );
+    const petaModel = new Map(modelCoba.map((m) => [m.eksperimenId, m]));
+
+    for (const e of eksperimenCoba) {
+      const datasetCloudId = petaDatasetLokalKeCloud.get(e.datasetId);
+      const datasetLokalAkunId =
+        petaDatasetLokalCobaKeAkun.get(e.datasetId) ?? e.datasetId;
+      if (!datasetCloudId) {
+        continue;
+      }
+
+      if (!idEksCloud.has(e.id)) {
+        const payloadEks = buatPayloadEksperimenCloud({
+          eksperimen: e,
+          proyekCloudId: proyek.id,
+          datasetCloudId,
+          kolomPribadiKontrak,
+        });
+        const { error: errEks } = await klien
+          .from("eksperimen")
+          .upsert(payloadEks, { onConflict: "id", ignoreDuplicates: true });
+        if (errEks) {
+          throw new Error(
+            "Gagal memindahkan eksperimen ke server. Data mode coba tetap aman dan bisa dicoba ulang.",
+          );
+        }
+      }
+
+      await simpanEksperimenLokal({
+        ...e,
+        pemilikId: userId,
+        proyekId: proyek.id,
+        datasetId: datasetLokalAkunId,
+        datasetCloudId,
+        tersinkronCloud: true,
+      });
+
+      const mod = petaModel.get(e.id);
+      if (mod) {
+        try {
+          await simpanModelLokal({
+            pemilikId: userId,
+            proyekId: proyek.id,
+            eksperimenId: e.id,
+            datasetId: datasetLokalAkunId,
+            versiMesin: mod.versiMesin,
+            bytes: mod.bytes,
+            dibuat: mod.dibuat,
+          });
+        } catch {
+          // Jika kuota browser penuh saat menyalin joblib, eksperimen tetap tersimpan.
+        }
+      }
     }
   }
 

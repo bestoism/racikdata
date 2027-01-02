@@ -8,6 +8,7 @@ export type AksiWorker =
   | "validasiPola"
   | "sarankanResep"
   | "terapkanResep"
+  | "sarankanLatihan"
   | "cekKebocoran"
   | "latih"
   | "prediksi"
@@ -272,11 +273,24 @@ export interface KonfigurasiLatih {
   kolom_waktu?: string;
 }
 
+export interface SaranBuangKolom {
+  kolom: string;
+  alasan: string;
+}
+
+export interface SaranLatihan {
+  tugas: TugasModel;
+  alasan: string;
+  temuan: TemuanKebocoran[];
+  buang: SaranBuangKolom[];
+}
+
 export interface OpsiLatih {
   target: string;
   tugas: TugasModel;
   algoritma: string[];
   cfg?: KonfigurasiLatih;
+  status_kontrak?: "lolos" | "peringatan" | "ditolak" | "usang" | "belum_diperiksa" | "tidak_ada";
 }
 
 export interface SkorAlgoritma {
@@ -287,6 +301,7 @@ export interface SkorAlgoritma {
 
 export interface HasilLatih {
   tugas: TugasModel;
+  peringatan?: string[];
   target: string;
   metrik: "f1_makro" | "mae";
   papan: SkorAlgoritma[];

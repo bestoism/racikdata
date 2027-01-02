@@ -165,7 +165,7 @@ test.describe("Mesin Pyodide di browser", () => {
     await expect(page.getByTestId("versi-pandas")).toHaveText("3.0.2");
     await expect(page.getByTestId("versi-sklearn")).toHaveText("1.8.0");
     await expect(page.getByTestId("versi-joblib")).toHaveText("1.5.3");
-    await expect(page.getByTestId("versi-racik-mesin")).toHaveText("0.1.5");
+    await expect(page.getByTestId("versi-racik-mesin")).toHaveText("0.1.6");
 
     const versiRacikMesin = await page
       .getByTestId("versi-racik-mesin")
@@ -183,7 +183,7 @@ test.describe("Mesin Pyodide di browser", () => {
     );
     expect(waktuMuatMs).toBeGreaterThan(0);
 
-    // Uji terapkanResep berjalan di mesin 0.1.5 (mode pratinjau).
+    // Uji terapkanResep berjalan di mesin 0.1.6 (mode pratinjau).
     await page.getByTestId("tombol-resep").click();
     await expect(page.getByTestId("hasil-resep")).toHaveText(
       "1200 baris, 0 sel berubah",

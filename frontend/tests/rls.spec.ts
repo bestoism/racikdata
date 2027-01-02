@@ -115,7 +115,7 @@ test.describe("RLS Supabase dua akun", () => {
         desimal: ".",
         asal: "unggah",
         koreksiTipe: {},
-        versiMesin: "0.1.5",
+        versiMesin: "0.1.6",
         hashMesin: "uji_rls_hash",
       });
 
@@ -160,7 +160,7 @@ test.describe("RLS Supabase dua akun", () => {
         desimal: ".",
         asal: "bersihkan",
         koreksiTipe: {},
-        versiMesin: "0.1.5",
+        versiMesin: "0.1.6",
         hashMesin: "uji_rls_hash",
         resep: [{ jenis: "rapikan_spasi", kolom: null }],
       });
@@ -312,6 +312,24 @@ test.describe("RLS Supabase dua akun", () => {
       expect(periksaFileBaru.error).toBeNull();
       expect(periksaFileBaru.data?.dataset_id).toBeNull();
 
+      // 1d. Akun A membuat eksperimen pada proyek A & dataset A
+      const buatEksperimenA = await klienA
+        .from("eksperimen")
+        .insert({
+          proyek_id: idProyekA,
+          dataset_id: idDatasetA,
+          nama: "uji_rls_eksperimen",
+          tugas: "klasifikasi",
+          konfigurasi: { split: "acak", porsi_uji: 0.2, lipatan: 5 },
+          hasil: { pemenang: "logistic_regression", uji: { f1_makro: 0.8 } },
+          versi_mesin: "0.1.6",
+          jalur_model: null,
+        })
+        .select("id, proyek_id, dataset_id")
+        .single();
+      expect(buatEksperimenA.error).toBeNull();
+      const idEksperimenA = buatEksperimenA.data!.id;
+
       // 2. Akun B tidak bisa membaca proyek A atau dataset A
       const bacaProyekB = await klienB
         .from("proyek")
@@ -340,6 +358,13 @@ test.describe("RLS Supabase dua akun", () => {
         .eq("proyek_id", idProyekA);
       expect(bacaPemeriksaanB.error).toBeNull();
       expect(bacaPemeriksaanB.data).toEqual([]);
+
+      const bacaEksperimenB = await klienB
+        .from("eksperimen")
+        .select("id, nama")
+        .eq("proyek_id", idProyekA);
+      expect(bacaEksperimenB.error).toBeNull();
+      expect(bacaEksperimenB.data).toEqual([]);
 
       // 3. Akun B tidak bisa mengubah nama proyek A
       const ubahProyekB = await klienB
@@ -419,6 +444,33 @@ test.describe("RLS Supabase dua akun", () => {
         .eq("id", periksaDs.data!.id)
         .select("id");
       expect(hapusPemeriksaanB.data ?? []).toEqual([]);
+
+      // Akun B tidak bisa menempelkan, mengubah, atau menghapus eksperimen milik Akun A
+      const tempelEksperimenB = await klienB.from("eksperimen").insert({
+        proyek_id: idProyekA,
+        dataset_id: idDatasetA,
+        nama: "tempel_eks_b",
+        tugas: "klasifikasi",
+        konfigurasi: {},
+        hasil: {},
+        versi_mesin: "0.1.6",
+        jalur_model: null,
+      });
+      expect(tempelEksperimenB.error).not.toBeNull();
+
+      const ubahEksperimenB = await klienB
+        .from("eksperimen")
+        .update({ nama: "Dibajak B" })
+        .eq("id", idEksperimenA)
+        .select("id");
+      expect(ubahEksperimenB.data ?? []).toEqual([]);
+
+      const hapusEksperimenB = await klienB
+        .from("eksperimen")
+        .delete()
+        .eq("id", idEksperimenA)
+        .select("id");
+      expect(hapusEksperimenB.data ?? []).toEqual([]);
 
       // 6. Akun A bisa mengubah nama proyek miliknya sendiri
       const namaBaru = `[UJI-RLS] Proyek A Diubah ${idProyekA.slice(0, 8)}`;

@@ -67,7 +67,7 @@ import racik_mesin
 from racik_mesin.data import DataTidakSah, baca_csv, profil
 from racik_mesin.ekspor import csv_aman, notebook
 from racik_mesin.kontrak import bandingkan_kontrak, ke_odcs, periksa_kontrak, usulkan_kontrak
-from racik_mesin.model import cek_kebocoran, latih, prediksi
+from racik_mesin.model import cek_kebocoran, latih, prediksi, sarankan_latihan
 from racik_mesin.resep import ke_csv, sarankan_resep, terapkan_resep
 
 _STATE = {
@@ -279,6 +279,17 @@ def _ambil_csv_resep_bytes():
     return isi
 
 
+def _sarankan_latihan(target):
+    if _STATE["df"] is None:
+        return _galat("data_belum_dibaca", "Belum ada data yang dibaca.")
+    try:
+        return _ok(sarankan_latihan(_STATE["df"], target))
+    except DataTidakSah as err:
+        return _galat("data_tidak_sah", str(err))
+    except Exception:
+        return _galat("galat_mesin", "Gagal menyusun saran pelatihan.")
+
+
 def _cek_kebocoran(target, tugas):
     if _STATE["df"] is None:
         return _galat("data_belum_dibaca", "Belum ada data yang dibaca.")
@@ -293,10 +304,11 @@ def _cek_kebocoran(target, tugas):
 def _latih(opsi_json, lapor_js):
     if _STATE["df"] is None:
         return _galat("data_belum_dibaca", "Belum ada data yang dibaca.")
-    if _STATE["status_kontrak"] == "ditolak":
-        return _galat("data_ditolak", "Data berstatus ditolak tidak boleh dilatih.")
     try:
         opsi = json.loads(opsi_json)
+        status_kontrak = opsi.get("status_kontrak")
+        if status_kontrak == "ditolak" or (status_kontrak is None and _STATE["status_kontrak"] == "ditolak"):
+            return _galat("data_ditolak", "Data berstatus ditolak tidak boleh dilatih.")
         def _lapor(indeks, total, nama_algoritma):
             lapor_js(int(indeks) + 1, int(total), str(nama_algoritma))
 
@@ -779,6 +791,27 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
       } finally {
         py.globals.delete("_rd_resep");
         py.globals.delete("_rd_mode");
+      }
+      return;
+    }
+
+    if (aksi === "sarankanLatihan") {
+      const payload = isi as { target: string };
+      kirimProgres(id, {
+        tahap: "saran_latihan",
+        pesan: "Memeriksa target, kebocoran fitur, dan menyusun saran latihan...",
+      });
+      py.globals.set("_rd_target", payload?.target ?? "");
+      try {
+        const raw = await py.runPythonAsync("_sarankan_latihan(_rd_target)");
+        const res = bacaBalasanPython(raw);
+        if (!res.ok) {
+          kirimGalat(id, res.kode, res.pesan);
+          return;
+        }
+        kirimHasil(id, res.data);
+      } finally {
+        py.globals.delete("_rd_target");
       }
       return;
     }

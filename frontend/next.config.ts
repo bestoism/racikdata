@@ -3,6 +3,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 interface ManifestKemasan {
+  versiMesin?: string;
   urlWorker?: string;
   urlBundel?: string;
   urlContohCsv?: string;
@@ -66,6 +67,7 @@ const kebijakanCspReportOnly = [
 
 const nextConfig: NextConfig = {
   env: {
+    NEXT_PUBLIC_VERSI_MESIN: manifest.versiMesin ?? "0.0.0",
     NEXT_PUBLIC_URL_WORKER_MESIN: manifest.urlWorker ?? "/mesin-worker.mjs",
     NEXT_PUBLIC_URL_BUNDEL_MESIN: manifest.urlBundel ?? "/racik-mesin.json",
     NEXT_PUBLIC_URL_CONTOH_CSV: manifest.urlContohCsv ?? "/contoh-pelanggan.csv",
