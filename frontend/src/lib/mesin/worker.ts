@@ -47,6 +47,7 @@ interface ModulPyodide {
 
 interface BundelMesin {
   versi: string;
+  hashMesin?: string;
   berkas: Record<string, string>;
 }
 
@@ -414,7 +415,10 @@ async function muatPyodideDanMesin(id: string): Promise<HasilMuat> {
   await instansi.runPythonAsync(JEMBATAN_PYTHON);
 
   const versiJson = await instansi.runPythonAsync("json.dumps(_versi())");
-  const versi = JSON.parse(String(versiJson)) as VersiPustaka;
+  const versi = {
+    ...(JSON.parse(String(versiJson)) as Omit<VersiPustaka, "hash_mesin">),
+    hash_mesin: bundel.hashMesin ?? "",
+  } satisfies VersiPustaka;
 
   pyodide = instansi;
   versiTerakhir = versi;

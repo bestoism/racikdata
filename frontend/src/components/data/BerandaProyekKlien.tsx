@@ -2,44 +2,96 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/components/auth/KonteksAuth";
 import { KeadaanKosong } from "@/components/KeadaanKosong";
+import { adalahUuid } from "@/lib/auth/tujuan";
 import {
   daftarVersi,
   type VersiDataset,
 } from "@/lib/penyimpanan/indexeddb";
+import { ambilKlienSupabase } from "@/lib/supabase/klien";
+import {
+  ambilProyekById,
+  type ProyekCloud,
+} from "@/lib/supabase/proyek";
 
 interface PropsBerandaProyekKlien {
   proyekId: string;
 }
 
 export function BerandaProyekKlien({ proyekId }: PropsBerandaProyekKlien) {
+  const { pengguna, pemilikId, memuat: memuatAuth } = useAuth();
   const [versi, setVersi] = useState<VersiDataset[]>([]);
+  const [proyekCloud, setProyekCloud] = useState<ProyekCloud | null>(null);
+  const [tidakDitemukan, setTidakDitemukan] = useState(false);
   const [memuat, setMemuat] = useState(true);
 
   useEffect(() => {
+    if (memuatAuth) {
+      return;
+    }
+
     let aktif = true;
-    daftarVersi(proyekId)
-      .then((hasil) => {
+    async function muat(): Promise<void> {
+      setMemuat(true);
+      setTidakDitemukan(false);
+      setProyekCloud(null);
+
+      if (adalahUuid(proyekId)) {
+        const klien = ambilKlienSupabase();
+        if (!pengguna || !klien) {
+          if (aktif) {
+            setTidakDitemukan(true);
+            setVersi([]);
+            setMemuat(false);
+          }
+          return;
+        }
+        try {
+          const p = await ambilProyekById(klien, proyekId);
+          if (!aktif) {
+            return;
+          }
+          if (!p) {
+            setTidakDitemukan(true);
+            setVersi([]);
+            setMemuat(false);
+            return;
+          }
+          setProyekCloud(p);
+        } catch {
+          if (aktif) {
+            setTidakDitemukan(true);
+            setVersi([]);
+            setMemuat(false);
+          }
+          return;
+        }
+      }
+
+      try {
+        const hasil = await daftarVersi(pemilikId, proyekId);
         if (aktif) {
           setVersi(hasil);
         }
-      })
-      .catch(() => {
+      } catch {
         if (aktif) {
           setVersi([]);
         }
-      })
-      .finally(() => {
+      } finally {
         if (aktif) {
           setMemuat(false);
         }
-      });
+      }
+    }
+
+    void muat();
     return () => {
       aktif = false;
     };
-  }, [proyekId]);
+  }, [memuatAuth, pemilikId, pengguna, proyekId]);
 
-  if (memuat) {
+  if (memuat || memuatAuth) {
     return (
       <section aria-labelledby="judul-layar">
         <h1
@@ -55,14 +107,45 @@ export function BerandaProyekKlien({ proyekId }: PropsBerandaProyekKlien) {
     );
   }
 
+  if (tidakDitemukan) {
+    return (
+      <section aria-labelledby="judul-layar">
+        <h1
+          id="judul-layar"
+          className="m-0 mb-3 text-[28px] leading-[1.15] font-semibold tracking-[-0.03em] text-teks"
+        >
+          Proyek tidak ditemukan
+        </h1>
+        <div
+          data-testid="proyek-tidak-ditemukan"
+          className="rounded-panel bg-panel p-[18px]"
+        >
+          <p className="mt-0 mb-4 text-[14px] text-redup">
+            Proyek tidak ditemukan. Pastikan alamat proyek benar atau buka dari
+            daftar proyek milikmu.
+          </p>
+          <Link
+            href="/proyek"
+            className="inline-flex items-center rounded-tombol border border-lime bg-lime px-[14px] py-[9px] text-[14px] font-medium text-tinta no-underline hover:brightness-95"
+          >
+            Kembali ke daftar proyek
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   if (versi.length === 0) {
     return (
       <KeadaanKosong
-        judulLayar="Beranda proyek"
-        deskripsiLayar="Ringkasan alur kerja dari data masuk, kontrak, pembersihan, model, sampai prediksi."
+        judulLayar={proyekCloud ? proyekCloud.nama : "Beranda proyek"}
+        deskripsiLayar={
+          proyekCloud?.deskripsi ||
+          "Ringkasan alur kerja dari data masuk, kontrak, pembersihan, model, sampai prediksi."
+        }
         judulKosong="Proyek ini belum punya data"
         penjelasanKosong="Belum ada berkas data, kontrak aktif, atau hasil pelatihan model yang tercatat. Ringkasan baru muncul setelah kamu menambahkan data pertama."
-        langkahBerikutnya="Mulai dari halaman Data untuk mengunggah berkas CSV, mengetik tabel manual, atau mencoba langsung dengan data contoh tanpa akun."
+        langkahBerikutnya="Mulai dari halaman Data untuk mengunggah berkas CSV, mengetik tabel manual, atau mencoba langsung dengan data contoh."
         aksiUtama={{
           label: "Coba dengan data contoh",
           href: `/proyek/${proyekId}/data?contoh=1`,
@@ -86,11 +169,12 @@ export function BerandaProyekKlien({ proyekId }: PropsBerandaProyekKlien) {
             id="judul-layar"
             className="m-0 mb-1.5 text-[28px] leading-[1.15] font-semibold tracking-[-0.03em] text-teks"
           >
-            Beranda proyek
+            {proyekCloud ? proyekCloud.nama : "Beranda proyek"}
           </h1>
           <p className="m-0 max-w-[62ch] text-[14px] text-redup">
-            Data tersimpan di browser ini (mode coba tanpa akun). Penyimpanan
-            cloud masih mati.
+            {proyekCloud
+              ? "Metadata tersinkron dengan akun. Isi berkas CSV tersimpan di browser ini."
+              : "Data tersimpan di browser ini (mode coba tanpa akun). Penyimpanan cloud masih mati."}
           </p>
         </div>
 

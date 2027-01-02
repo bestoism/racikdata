@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Hanken_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { PenyediaAuth } from "@/components/auth/KonteksAuth";
 import { KerangkaAplikasi } from "@/components/KerangkaAplikasi";
 import "./globals.css";
 
@@ -24,7 +25,9 @@ export default function RootLayout({
   return (
     <html lang="id" className={hankenGrotesk.variable}>
       <body>
-        <KerangkaAplikasi>{children}</KerangkaAplikasi>
+        <PenyediaAuth>
+          <KerangkaAplikasi>{children}</KerangkaAplikasi>
+        </PenyediaAuth>
       </body>
     </html>
   );

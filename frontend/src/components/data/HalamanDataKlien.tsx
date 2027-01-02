@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/auth/KonteksAuth";
 import { EditorTabelManual } from "@/components/data/EditorTabelManual";
+import { adalahUuid } from "@/lib/auth/tujuan";
 import { KlienMesin } from "@/lib/mesin/klien";
 import { BATAS_UKURAN_FILE_BYTE } from "@/lib/mesin/konstanta";
 import {
@@ -20,9 +23,20 @@ import {
   hitungSha256,
   perbaruiKoreksiTipe,
   simpanVersiBaru,
+  tandaiDatasetCloudId,
   type AsalData,
   type VersiDataset,
 } from "@/lib/penyimpanan/indexeddb";
+import { ambilKlienSupabase } from "@/lib/supabase/klien";
+import {
+  ambilDatasetProyekCloud,
+  ambilProyekById,
+  perbaruiKoreksiTipeCloud,
+  simpanMetadataDatasetCloud,
+  type DatasetCloud,
+  type ProyekCloud,
+} from "@/lib/supabase/proyek";
+import { buatPayloadDatasetMetadata } from "@/lib/supabase/sanitasi";
 
 const URL_CONTOH_CSV =
   process.env.NEXT_PUBLIC_URL_CONTOH_CSV ?? "/contoh-pelanggan.csv";
@@ -48,6 +62,7 @@ interface PratinjauTertunda {
   asal: AsalData;
   sha256: string;
   versiMesin: string;
+  hashMesin: string;
   bytes: ArrayBuffer;
   profil: HasilProfil;
   pratinjau: PratinjauTabel;
@@ -108,8 +123,11 @@ export function HalamanDataKlien({
   proyekId,
   muatContohOtomatis = false,
 }: PropsHalamanDataKlien) {
+  const { pengguna, pemilikId, memuat: memuatAuth } = useAuth();
+
   const klienRef = useRef<KlienMesin | null>(null);
-  const versiMesinRef = useRef<string>("0.1.0");
+  const versiMesinRef = useRef<string>("0.1.1");
+  const hashMesinRef = useRef<string>("");
   const generasiRef = useRef<number>(0);
   const inputFileRef = useRef<HTMLInputElement>(null);
   const ulangiTargetRef = useRef<TargetUlangi | null>(null);
@@ -117,6 +135,14 @@ export function HalamanDataKlien({
   const pakaiDataContohRef = useRef<
     ((daftarAcuan?: VersiDataset[]) => Promise<void>) | null
   >(null);
+  const pemilikSebelumnyaRef = useRef<string>(pemilikId);
+
+  const [proyekCloud, setProyekCloud] = useState<ProyekCloud | null>(null);
+  const [proyekTidakDitemukan, setProyekTidakDitemukan] =
+    useState<boolean>(false);
+  const [datasetCloudTanpaLokal, setDatasetCloudTanpaLokal] = useState<
+    DatasetCloud[]
+  >([]);
 
   const [daftar, setDaftar] = useState<VersiDataset[]>([]);
   const [versiAktifId, setVersiAktifId] = useState<string | null>(null);
@@ -135,8 +161,7 @@ export function HalamanDataKlien({
   const [galatPenyimpanan, setGalatPenyimpanan] = useState<string>("");
   const [konfirmasiHapus, setKonfirmasiHapus] = useState<boolean>(false);
 
-  const versiAktif =
-    daftar.find((item) => item.id === versiAktifId) ?? null;
+  const versiAktif = daftar.find((item) => item.id === versiAktifId) ?? null;
 
   useEffect(() => {
     return () => {
@@ -144,6 +169,24 @@ export function HalamanDataKlien({
       klienRef.current = null;
     };
   }, []);
+
+  // Saat sesi berganti, kosongkan data di worker dan layar agar tidak ada kebocoran antar akun.
+  useEffect(() => {
+    if (pemilikSebelumnyaRef.current !== pemilikId) {
+      pemilikSebelumnyaRef.current = pemilikId;
+      generasiRef.current += 1;
+      klienRef.current?.batal();
+      setDaftar([]);
+      setVersiAktifId(null);
+      setVersiDiWorkerId(null);
+      setPratinjauTertunda(null);
+      setDatasetCloudTanpaLokal([]);
+      setProyekCloud(null);
+      setProyekTidakDitemukan(false);
+      setGalatAksi("");
+      setInfoPesan("");
+    }
+  }, [pemilikId]);
 
   function ambilKlien(): KlienMesin {
     if (!klienRef.current) {
@@ -176,10 +219,58 @@ export function HalamanDataKlien({
       }
 
       versiMesinRef.current = hasilMuat.versi.racik_mesin;
+      hashMesinRef.current = hasilMuat.versi.hash_mesin;
       setProgresMesin(null);
       return klien;
     },
     [],
+  );
+
+  const sinkronkanMetadataBaru = useCallback(
+    async (
+      tersimpan: VersiDataset,
+      daftarSebelumnya: VersiDataset[],
+    ): Promise<VersiDataset> => {
+      if (!proyekCloud || !pengguna) {
+        return tersimpan;
+      }
+      const klienSupabase = ambilKlienSupabase();
+      if (!klienSupabase) {
+        return tersimpan;
+      }
+
+      const indukCloudId =
+        daftarSebelumnya.length > 0
+          ? (daftarSebelumnya[daftarSebelumnya.length - 1]?.datasetCloudId ??
+            null)
+          : null;
+
+      const payload = buatPayloadDatasetMetadata({
+        proyekId: proyekCloud.id,
+        namaFile: tersimpan.namaFile,
+        versi: tersimpan.nomor,
+        indukId: indukCloudId,
+        sha256: tersimpan.sha256,
+        profil: tersimpan.profil,
+        desimal: tersimpan.desimal,
+        asal: tersimpan.asal,
+        koreksiTipe: tersimpan.koreksiTipe,
+        versiMesin: tersimpan.versiMesin,
+        hashMesin: tersimpan.hashMesin ?? "",
+      });
+
+      const cloud = await simpanMetadataDatasetCloud(klienSupabase, payload);
+      const diperbarui = await tandaiDatasetCloudId(
+        pemilikId,
+        tersimpan.id,
+        cloud.id,
+      );
+      setDatasetCloudTanpaLokal((prev) =>
+        prev.filter((d) => d.sidik_sha256 !== tersimpan.sha256),
+      );
+      return diperbarui;
+    },
+    [pemilikId, pengguna, proyekCloud],
   );
 
   const muatVersiKeWorker = useCallback(
@@ -294,6 +385,7 @@ export function HalamanDataKlien({
           asal: opsi.asal,
           sha256,
           versiMesin: versiMesinRef.current,
+          hashMesin: hashMesinRef.current,
           bytes: opsi.bytes.slice(0),
           profil: hasilProfil,
           pratinjau: hasilBaca.pratinjau,
@@ -301,7 +393,8 @@ export function HalamanDataKlien({
 
         if (opsi.langsungSimpan) {
           try {
-            const tersimpan = await simpanVersiBaru({
+            let tersimpan = await simpanVersiBaru({
+              pemilikId,
               proyekId,
               namaFile: kandidat.namaFile,
               desimal: kandidat.desimal,
@@ -309,14 +402,28 @@ export function HalamanDataKlien({
               waktuDibuat: new Date().toISOString(),
               sha256: kandidat.sha256,
               versiMesin: kandidat.versiMesin,
+              hashMesin: kandidat.hashMesin,
               bytes: kandidat.bytes,
               profil: kandidat.profil,
               pratinjau: kandidat.pratinjau,
               koreksiTipe: {},
             });
+
             if (generasi !== generasiRef.current) {
               return;
             }
+
+            let catatanCloud = "";
+            try {
+              tersimpan = await sinkronkanMetadataBaru(
+                tersimpan,
+                opsi.daftarSaatIni,
+              );
+            } catch {
+              catatanCloud =
+                " Metadata server gagal disinkronkan, tetapi data tetap tersimpan di browser ini.";
+            }
+
             setGalatPenyimpanan("");
             setDaftar((prev) => [...prev, tersimpan]);
             setVersiAktifId(tersimpan.id);
@@ -324,7 +431,7 @@ export function HalamanDataKlien({
             setPratinjauTertunda(null);
             setModeManual(false);
             setInfoPesan(
-              `Data contoh dimuat dan disimpan sebagai Versi ${tersimpan.nomor}.`,
+              `Data contoh dimuat dan disimpan sebagai Versi ${tersimpan.nomor}.${catatanCloud}`,
             );
           } catch (errIdb) {
             if (generasi !== generasiRef.current) {
@@ -363,7 +470,9 @@ export function HalamanDataKlien({
     [
       muatVersiKeWorker,
       pastikanMesinSiap,
+      pemilikId,
       proyekId,
+      sinkronkanMetadataBaru,
       versiAktifId,
       versiDiWorkerId,
     ],
@@ -398,7 +507,9 @@ export function HalamanDataKlien({
       try {
         await jalankan();
       } catch {
-        setGalatAksi("Gagal mengambil data contoh. Periksa koneksi lalu coba lagi.");
+        setGalatAksi(
+          "Gagal mengambil data contoh. Periksa koneksi lalu coba lagi.",
+        );
         setSedangProses(false);
       }
     },
@@ -410,17 +521,66 @@ export function HalamanDataKlien({
   }, [pakaiDataContoh]);
 
   useEffect(() => {
+    if (memuatAuth) {
+      return;
+    }
+
     let aktif = true;
 
-    async function bacaLokal(): Promise<void> {
+    async function bacaLokalDanCloud(): Promise<void> {
       setMemuatAwal(true);
+      setProyekTidakDitemukan(false);
+      setProyekCloud(null);
+      setDatasetCloudTanpaLokal([]);
+
+      let daftarCloud: DatasetCloud[] = [];
+
+      if (adalahUuid(proyekId)) {
+        const klienSupabase = ambilKlienSupabase();
+        if (!pengguna || !klienSupabase) {
+          if (aktif) {
+            setProyekTidakDitemukan(true);
+            setMemuatAwal(false);
+          }
+          return;
+        }
+
+        try {
+          const p = await ambilProyekById(klienSupabase, proyekId);
+          if (!aktif) {
+            return;
+          }
+          if (!p) {
+            setProyekTidakDitemukan(true);
+            setMemuatAwal(false);
+            return;
+          }
+          setProyekCloud(p);
+          daftarCloud = await ambilDatasetProyekCloud(klienSupabase, p.id);
+        } catch {
+          if (aktif) {
+            setProyekTidakDitemukan(true);
+            setMemuatAwal(false);
+          }
+          return;
+        }
+      }
+
       try {
-        const semua = await daftarVersi(proyekId);
+        const semua = await daftarVersi(pemilikId, proyekId);
         if (!aktif) {
           return;
         }
         setGalatPenyimpanan("");
         setDaftar(semua);
+
+        if (daftarCloud.length > 0) {
+          const sidikLokal = new Set(semua.map((v) => v.sha256));
+          setDatasetCloudTanpaLokal(
+            daftarCloud.filter((d) => !sidikLokal.has(d.sidik_sha256)),
+          );
+        }
+
         if (semua.length > 0) {
           const terbaru = semua[semua.length - 1];
           setVersiAktifId(terbaru.id);
@@ -445,11 +605,18 @@ export function HalamanDataKlien({
       }
     }
 
-    void bacaLokal();
+    void bacaLokalDanCloud();
     return () => {
       aktif = false;
     };
-  }, [muatContohOtomatis, muatVersiKeWorker, proyekId]);
+  }, [
+    memuatAuth,
+    muatContohOtomatis,
+    muatVersiKeWorker,
+    pemilikId,
+    pengguna,
+    proyekId,
+  ]);
 
   async function tanganiPilihFile(file: File | null): Promise<void> {
     if (!file) {
@@ -536,7 +703,8 @@ export function HalamanDataKlien({
         return;
       }
 
-      const tersimpan = await simpanVersiBaru({
+      let tersimpan = await simpanVersiBaru({
+        pemilikId,
         proyekId,
         namaFile: pratinjauTertunda.namaFile,
         desimal: pratinjauTertunda.desimal,
@@ -544,11 +712,20 @@ export function HalamanDataKlien({
         waktuDibuat: new Date().toISOString(),
         sha256: pratinjauTertunda.sha256,
         versiMesin: pratinjauTertunda.versiMesin,
+        hashMesin: pratinjauTertunda.hashMesin,
         bytes: pratinjauTertunda.bytes,
         profil: pratinjauTertunda.profil,
         pratinjau: pratinjauTertunda.pratinjau,
         koreksiTipe: {},
       });
+
+      let catatanCloud = "";
+      try {
+        tersimpan = await sinkronkanMetadataBaru(tersimpan, daftar);
+      } catch {
+        catatanCloud =
+          " Metadata server gagal disinkronkan, tetapi data tetap tersimpan di browser ini.";
+      }
 
       setGalatPenyimpanan("");
       setDaftar((prev) => [...prev, tersimpan]);
@@ -556,7 +733,7 @@ export function HalamanDataKlien({
       setVersiDiWorkerId(tersimpan.id);
       setPratinjauTertunda(null);
       setInfoPesan(
-        `Versi ${tersimpan.nomor} (${tersimpan.namaFile}) berhasil disimpan di browser ini.`,
+        `Versi ${tersimpan.nomor} (${tersimpan.namaFile}) berhasil disimpan di browser ini.${catatanCloud}`,
       );
     } catch (err) {
       const pesan =
@@ -600,11 +777,35 @@ export function HalamanDataKlien({
     }
 
     try {
-      const diperbarui = await perbaruiKoreksiTipe(versiAktif.id, koreksiBaru);
+      const diperbarui = await perbaruiKoreksiTipe(
+        pemilikId,
+        versiAktif.id,
+        koreksiBaru,
+      );
       setGalatPenyimpanan("");
       setDaftar((prev) =>
         prev.map((item) => (item.id === diperbarui.id ? diperbarui : item)),
       );
+
+      if (proyekCloud && diperbarui.datasetCloudId) {
+        const klienSupabase = ambilKlienSupabase();
+        if (klienSupabase) {
+          try {
+            await perbaruiKoreksiTipeCloud(
+              klienSupabase,
+              diperbarui.datasetCloudId,
+              diperbarui,
+              koreksiBaru,
+            );
+          } catch {
+            setInfoPesan(
+              `Koreksi tipe untuk kolom ${namaKolom} tersimpan di browser ini, tetapi sinkronisasi ke server gagal.`,
+            );
+            return;
+          }
+        }
+      }
+
       setInfoPesan(
         `Koreksi tipe untuk kolom ${namaKolom} disimpan sebagai metadata (isi data tidak diubah).`,
       );
@@ -624,7 +825,7 @@ export function HalamanDataKlien({
     generasiRef.current += 1;
 
     try {
-      await hapusSemuaVersiProyek(proyekId);
+      await hapusSemuaVersiProyek(pemilikId, proyekId);
       klienRef.current?.batal();
       setDaftar([]);
       setVersiAktifId(null);
@@ -676,6 +877,34 @@ export function HalamanDataKlien({
     }
   }
 
+  if (proyekTidakDitemukan) {
+    return (
+      <section aria-labelledby="judul-layar-data">
+        <h1
+          id="judul-layar-data"
+          className="m-0 mb-3 text-[28px] leading-[1.15] font-semibold tracking-[-0.03em] text-teks"
+        >
+          Proyek tidak ditemukan
+        </h1>
+        <div
+          data-testid="proyek-tidak-ditemukan"
+          className="rounded-panel bg-panel p-[18px]"
+        >
+          <p className="mt-0 mb-4 text-[14px] text-redup">
+            Proyek tidak ditemukan. Pastikan alamat proyek benar atau buka dari
+            daftar proyek milikmu.
+          </p>
+          <Link
+            href="/proyek"
+            className="inline-flex items-center rounded-tombol border border-lime bg-lime px-[14px] py-[9px] text-[14px] font-medium text-tinta no-underline hover:brightness-95"
+          >
+            Kembali ke daftar proyek
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section aria-labelledby="judul-layar-data" className="min-w-0">
       <header className="mb-[18px] flex flex-wrap items-start justify-between gap-4">
@@ -687,8 +916,9 @@ export function HalamanDataKlien({
             Data
           </h1>
           <p className="m-0 max-w-[64ch] text-[14px] text-redup">
-            Unggah berkas CSV, ketik tabel manual, atau coba dengan data contoh.
-            Berkas diolah di browser dan tidak dikirim ke server.
+            {proyekCloud
+              ? `Proyek ${proyekCloud.nama}. Berkas diolah di browser dan hanya metadata ringkas yang dikirim ke akun.`
+              : "Unggah berkas CSV, ketik tabel manual, atau coba dengan data contoh. Berkas diolah di browser dan tidak dikirim ke server."}
           </p>
         </div>
 
@@ -701,7 +931,9 @@ export function HalamanDataKlien({
               accept=".csv,text/csv"
               disabled={sedangProses}
               data-testid="input-unggah-csv"
-              onChange={(e) => void tanganiPilihFile(e.target.files?.[0] ?? null)}
+              onChange={(e) =>
+                void tanganiPilihFile(e.target.files?.[0] ?? null)
+              }
               className="sr-only"
             />
           </label>
@@ -755,11 +987,15 @@ export function HalamanDataKlien({
                     <span className="inline-block h-2 w-2 rounded-[2px] bg-baik" />
                     Tersimpan di browser ini
                   </span>
-                  <span className="text-redup">Mode coba tanpa akun</span>
+                  <span className="text-redup">
+                    {proyekCloud
+                      ? "Metadata tersinkron dengan akun"
+                      : "Mode coba tanpa akun"}
+                  </span>
                 </div>
                 <p className="mt-1 mb-0 text-[12px] text-redup">
-                  Data bisa hilang jika data browser dihapus. Penyimpanan cloud
-                  masih mati.
+                  Data bisa hilang jika data browser dihapus. Penyimpanan berkas
+                  cloud masih mati.
                 </p>
               </div>
             ) : (
@@ -769,12 +1005,16 @@ export function HalamanDataKlien({
                     <span className="inline-block h-2 w-2 rounded-[2px] bg-redup" />
                     Belum ada data tersimpan
                   </span>
-                  <span className="text-redup">Mode coba tanpa akun</span>
+                  <span className="text-redup">
+                    {proyekCloud
+                      ? "Proyek tersambung ke akun"
+                      : "Mode coba tanpa akun"}
+                  </span>
                 </div>
                 <p className="mt-1 mb-0 text-[12px] text-redup">
                   Berkas yang disimpan akan tersimpan di browser ini dan bisa
-                  hilang jika data browser dihapus. Penyimpanan cloud masih
-                  mati.
+                  hilang jika data browser dihapus. Penyimpanan berkas cloud
+                  masih mati.
                 </p>
               </div>
             )}
@@ -808,6 +1048,31 @@ export function HalamanDataKlien({
             )}
           </div>
         </div>
+
+        {/* Metadata cloud yang filenya ada di perangkat lain */}
+        {datasetCloudTanpaLokal.length > 0 && (
+          <div
+            data-testid="info-file-perangkat-lain"
+            className="rounded-panel border border-awas bg-panel px-[18px] py-3.5 text-[13px]"
+          >
+            <div className="font-medium text-awas">
+              File ada di perangkat lain
+            </div>
+            <p className="mt-1 mb-2 text-redup">
+              Metadata versi berikut tercatat di akunmu, tetapi isi berkas CSV
+              belum ada di browser ini. Unggah ulang berkas yang sama untuk
+              mencocokkan sidik SHA-256:
+            </p>
+            <ul className="m-0 list-disc pl-5 text-teks">
+              {datasetCloudTanpaLokal.map((d) => (
+                <li key={d.id}>
+                  Versi {d.versi}: {d.nama} ({d.baris} baris, SHA-256{" "}
+                  <code>{d.sidik_sha256.slice(0, 12)}</code>)
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Konfirmasi hapus */}
         {konfirmasiHapus && (
@@ -972,25 +1237,27 @@ export function HalamanDataKlien({
                   </tr>
                 </thead>
                 <tbody>
-                  {pratinjauTertunda.pratinjau.baris.slice(0, 15).map((r, ri) => (
-                    <tr
-                      key={`prat-${ri}`}
-                      className="border-b border-garis last:border-0"
-                    >
-                      {r.map((sel, ci) => (
-                        <td
-                          key={`prat-${ri}-${ci}`}
-                          className="px-2.5 py-2 whitespace-pre-wrap"
-                        >
-                          {sel === null ? (
-                            <span className="text-awas">kosong</span>
-                          ) : (
-                            formatSel(sel)
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
+                  {pratinjauTertunda.pratinjau.baris
+                    .slice(0, 15)
+                    .map((r, ri) => (
+                      <tr
+                        key={`prat-${ri}`}
+                        className="border-b border-garis last:border-0"
+                      >
+                        {r.map((sel, ci) => (
+                          <td
+                            key={`prat-${ri}-${ci}`}
+                            className="px-2.5 py-2 whitespace-pre-wrap"
+                          >
+                            {sel === null ? (
+                              <span className="text-awas">kosong</span>
+                            ) : (
+                              formatSel(sel)
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -998,7 +1265,7 @@ export function HalamanDataKlien({
         )}
 
         {/* Keadaan memuat awal atau keadaan kosong */}
-        {memuatAwal ? (
+        {memuatAwal || memuatAuth ? (
           <div className="rounded-panel bg-panel p-[18px] text-[14px] text-redup">
             Memeriksa data tersimpan di browser ini...
           </div>
@@ -1013,7 +1280,7 @@ export function HalamanDataKlien({
             <p className="m-0 max-w-[64ch] text-[14px] text-redup">
               Pilih berkas CSV dari laptopmu, ketik tabel manual, atau langsung
               klik Pakai data contoh untuk mencoba dengan data pelanggan
-              sintetis tanpa perlu masuk akun.
+              sintetis.
             </p>
             <div className="mt-4 rounded-isi border border-garis bg-naik px-[14px] py-3 text-[13px] text-redup">
               Mendukung pemisah koma, titik koma, dan tab, pilihan desimal titik
@@ -1092,6 +1359,8 @@ export function HalamanDataKlien({
                       disabled={sedangProses}
                       data-testid={`versi-item-${versi.nomor}`}
                       data-sha256={versi.sha256}
+                      data-versi-mesin={versi.versiMesin}
+                      data-hash-mesin={versi.hashMesin ?? ""}
                       aria-current={aktif ? "true" : undefined}
                       onClick={() => void muatVersiKeWorker(versi)}
                       className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-isi border px-3.5 py-2.5 text-left text-[13px] transition-colors ${
@@ -1108,7 +1377,9 @@ export function HalamanDataKlien({
                           {LABEL_ASAL[versi.asal]} | desimal{" "}
                           {versi.desimal === "," ? "koma (,)" : "titik (.)"} |{" "}
                           {formatAngka(versi.profil.baris, 0)} baris | mesin v
-                          {versi.versiMesin} | {formatWaktu(versi.waktuDibuat)}
+                          {versi.versiMesin}
+                          {versi.hashMesin ? ` (${versi.hashMesin})` : ""} |{" "}
+                          {formatWaktu(versi.waktuDibuat)}
                         </div>
                       </div>
                       <div className="text-right text-[12px] text-redup">

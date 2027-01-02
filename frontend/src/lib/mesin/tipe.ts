@@ -64,6 +64,7 @@ export interface VersiPustaka {
   scikit_learn: string;
   joblib: string;
   racik_mesin: string;
+  hash_mesin: string;
 }
 
 export interface HasilMuat {

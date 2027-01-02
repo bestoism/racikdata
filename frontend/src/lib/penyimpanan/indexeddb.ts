@@ -2,8 +2,11 @@ import type { HasilProfil, PratinjauTabel, TipeKolom } from "@/lib/mesin/tipe";
 
 export type AsalData = "unggah" | "manual" | "contoh";
 
+export const PEMILIK_COBA = "coba";
+
 export interface VersiDataset {
   id: string;
+  pemilikId: string;
   proyekId: string;
   nomor: number;
   namaFile: string;
@@ -12,10 +15,22 @@ export interface VersiDataset {
   waktuDibuat: string;
   sha256: string;
   versiMesin: string;
+  hashMesin?: string;
+  datasetCloudId?: string;
   bytes: ArrayBuffer;
   profil: HasilProfil;
   pratinjau: PratinjauTabel;
   koreksiTipe: Partial<Record<string, TipeKolom>>;
+}
+
+export interface CheckpointMigrasi {
+  id: string;
+  userId: string;
+  sumberProyekId: string;
+  proyekCloudId: string;
+  namaProyek: string;
+  deskripsi: string;
+  dibuatPada: string;
 }
 
 export type KodeGalatPenyimpanan =
@@ -35,8 +50,9 @@ export class GalatPenyimpanan extends Error {
 }
 
 const NAMA_DB = "racikdata_lokal";
-const VERSI_DB = 1;
+const VERSI_DB = 2;
 const STORE_VERSI = "versi_dataset";
+const STORE_MIGRASI = "migrasi_coba";
 
 function petakanGalatIdb(err: unknown): GalatPenyimpanan {
   if (err instanceof GalatPenyimpanan) {
@@ -80,8 +96,21 @@ function petakanGalatIdb(err: unknown): GalatPenyimpanan {
   );
 }
 
+function normalisasiRekaman(rekaman: VersiDataset): VersiDataset {
+  return {
+    ...rekaman,
+    pemilikId: rekaman.pemilikId || PEMILIK_COBA,
+    hashMesin: rekaman.hashMesin ?? "",
+    koreksiTipe: rekaman.koreksiTipe ?? {},
+  };
+}
+
 function bukaDatabase(): Promise<IDBDatabase> {
-  if (typeof window === "undefined" || !("indexedDB" in window) || !window.indexedDB) {
+  if (
+    typeof window === "undefined" ||
+    !("indexedDB" in window) ||
+    !window.indexedDB
+  ) {
     return Promise.reject(
       new GalatPenyimpanan(
         "tidak_didukung",
@@ -91,29 +120,103 @@ function bukaDatabase(): Promise<IDBDatabase> {
   }
 
   return new Promise((resolve, reject) => {
+    let selesai = false;
+    const akhiriError = (galat: GalatPenyimpanan) => {
+      if (selesai) {
+        return;
+      }
+      selesai = true;
+      clearTimeout(batasWaktu);
+      reject(galat);
+    };
+
+    const batasWaktu = setTimeout(() => {
+      akhiriError(
+        new GalatPenyimpanan(
+          "diblokir",
+          "Penyimpanan lokal menunggu terlalu lama karena tab lain masih memakai versi penyimpanan lama. Tutup tab RacikData lain lalu muat ulang halaman ini.",
+        ),
+      );
+    }, 6_000);
+
     let permintaan: IDBOpenDBRequest;
     try {
       permintaan = window.indexedDB.open(NAMA_DB, VERSI_DB);
     } catch (err) {
-      reject(petakanGalatIdb(err));
+      akhiriError(petakanGalatIdb(err));
       return;
     }
 
     permintaan.onupgradeneeded = () => {
       const db = permintaan.result;
+      let store: IDBObjectStore;
+
       if (!db.objectStoreNames.contains(STORE_VERSI)) {
-        const store = db.createObjectStore(STORE_VERSI, { keyPath: "id" });
+        store = db.createObjectStore(STORE_VERSI, { keyPath: "id" });
         store.createIndex("proyekId", "proyekId", { unique: false });
+        store.createIndex("pemilikId", "pemilikId", { unique: false });
+        store.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
+          unique: false,
+        });
+      } else {
+        store = permintaan.transaction!.objectStore(STORE_VERSI);
+        if (!store.indexNames.contains("proyekId")) {
+          store.createIndex("proyekId", "proyekId", { unique: false });
+        }
+        if (!store.indexNames.contains("pemilikId")) {
+          store.createIndex("pemilikId", "pemilikId", { unique: false });
+        }
+        if (!store.indexNames.contains("pemilik_proyek")) {
+          store.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
+            unique: false,
+          });
+        }
+
+        // Migrasi rekaman v1 (tanpa pemilikId) ke ruang mode coba tanpa mengubah data 0.1.0.
+        const reqKursor = store.openCursor();
+        reqKursor.onsuccess = () => {
+          const kursor = reqKursor.result;
+          if (!kursor) {
+            return;
+          }
+          const lama = kursor.value as Partial<VersiDataset>;
+          if (!lama.pemilikId) {
+            kursor.update({
+              ...lama,
+              pemilikId: PEMILIK_COBA,
+              hashMesin: lama.hashMesin ?? "",
+            });
+          }
+          kursor.continue();
+        };
+      }
+
+      if (!db.objectStoreNames.contains(STORE_MIGRASI)) {
+        db.createObjectStore(STORE_MIGRASI, { keyPath: "id" });
       }
     };
 
-    permintaan.onsuccess = () => resolve(permintaan.result);
-    permintaan.onerror = () => reject(petakanGalatIdb(permintaan.error));
+    permintaan.onsuccess = () => {
+      if (selesai) {
+        permintaan.result.close();
+        return;
+      }
+      selesai = true;
+      clearTimeout(batasWaktu);
+      const db = permintaan.result;
+      db.onversionchange = () => {
+        db.close();
+      };
+      resolve(db);
+    };
+
+    permintaan.onerror = () => akhiriError(petakanGalatIdb(permintaan.error));
+
     permintaan.onblocked = () =>
-      reject(
+      akhiriError(
         new GalatPenyimpanan(
           "diblokir",
-          "Penyimpanan lokal sedang terkunci oleh tab lain. Tutup tab lain lalu coba lagi.",
+          "Tab lain masih memakai versi penyimpanan lama. Tutup tab RacikData lain lalu muat ulang halaman ini.",
         ),
       );
   });
@@ -125,18 +228,45 @@ export async function hitungSha256(buffer: ArrayBuffer): Promise<string> {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function daftarVersi(proyekId: string): Promise<VersiDataset[]> {
+export async function daftarVersi(
+  pemilikId: string,
+  proyekId: string,
+): Promise<VersiDataset[]> {
   const db = await bukaDatabase();
   try {
     return await new Promise<VersiDataset[]>((resolve, reject) => {
       const tx = db.transaction(STORE_VERSI, "readonly");
-      const indeks = tx.objectStore(STORE_VERSI).index("proyekId");
-      const req = indeks.getAll(IDBKeyRange.only(proyekId));
+      const indeks = tx.objectStore(STORE_VERSI).index("pemilik_proyek");
+      const req = indeks.getAll(IDBKeyRange.only([pemilikId, proyekId]));
 
       req.onsuccess = () => {
-        const hasil = (req.result as VersiDataset[]).sort(
-          (a, b) => a.nomor - b.nomor,
-        );
+        const hasil = (req.result as VersiDataset[])
+          .map(normalisasiRekaman)
+          .sort((a, b) => a.nomor - b.nomor);
+        resolve(hasil);
+      };
+      req.onerror = () => reject(petakanGalatIdb(req.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function daftarSemuaVersiPemilik(
+  pemilikId: string,
+): Promise<VersiDataset[]> {
+  const db = await bukaDatabase();
+  try {
+    return await new Promise<VersiDataset[]>((resolve, reject) => {
+      const tx = db.transaction(STORE_VERSI, "readonly");
+      const indeks = tx.objectStore(STORE_VERSI).index("pemilikId");
+      const req = indeks.getAll(IDBKeyRange.only(pemilikId));
+
+      req.onsuccess = () => {
+        const hasil = (req.result as VersiDataset[])
+          .map(normalisasiRekaman)
+          .sort((a, b) => a.nomor - b.nomor);
         resolve(hasil);
       };
       req.onerror = () => reject(petakanGalatIdb(req.error));
@@ -148,15 +278,17 @@ export async function daftarVersi(proyekId: string): Promise<VersiDataset[]> {
 }
 
 export async function simpanVersiBaru(
-  input: Omit<VersiDataset, "id" | "nomor">,
+  input: Omit<VersiDataset, "id" | "nomor"> & { nomorTetap?: number },
 ): Promise<VersiDataset> {
   const db = await bukaDatabase();
   try {
     return await new Promise<VersiDataset>((resolve, reject) => {
       const tx = db.transaction(STORE_VERSI, "readwrite");
       const store = tx.objectStore(STORE_VERSI);
-      const indeks = store.index("proyekId");
-      const reqDaftar = indeks.getAll(IDBKeyRange.only(input.proyekId));
+      const indeks = store.index("pemilik_proyek");
+      const reqDaftar = indeks.getAll(
+        IDBKeyRange.only([input.pemilikId, input.proyekId]),
+      );
       let versiBaru: VersiDataset | null = null;
 
       reqDaftar.onsuccess = () => {
@@ -165,11 +297,15 @@ export async function simpanVersiBaru(
           (maks, item) => (item.nomor > maks ? item.nomor : maks),
           0,
         );
-        const nomor = nomorTertinggi + 1;
+        const nomor = input.nomorTetap ?? nomorTertinggi + 1;
+        const { nomorTetap: _diabaikan, ...bersih } = input;
+        void _diabaikan;
+
         versiBaru = {
-          ...input,
-          id: `${input.proyekId}-v${nomor}-${Date.now()}`,
+          ...bersih,
+          id: `${input.pemilikId}::${input.proyekId}::v${nomor}::${Date.now()}::${Math.random().toString(16).slice(2, 8)}`,
           nomor,
+          hashMesin: input.hashMesin ?? "",
           bytes: input.bytes.slice(0),
         };
 
@@ -203,6 +339,7 @@ export async function simpanVersiBaru(
 }
 
 export async function perbaruiKoreksiTipe(
+  pemilikId: string,
   idVersi: string,
   koreksiTipe: Partial<Record<string, TipeKolom>>,
 ): Promise<VersiDataset> {
@@ -216,7 +353,7 @@ export async function perbaruiKoreksiTipe(
 
       reqAmbil.onsuccess = () => {
         const ada = reqAmbil.result as VersiDataset | undefined;
-        if (!ada) {
+        if (!ada || (ada.pemilikId || PEMILIK_COBA) !== pemilikId) {
           reject(
             new GalatPenyimpanan(
               "galat_penyimpanan",
@@ -225,10 +362,10 @@ export async function perbaruiKoreksiTipe(
           );
           return;
         }
-        terbaru = {
+        terbaru = normalisasiRekaman({
           ...ada,
           koreksiTipe: { ...koreksiTipe },
-        };
+        });
         try {
           const reqPut = store.put(terbaru);
           reqPut.onerror = () => reject(petakanGalatIdb(reqPut.error));
@@ -258,14 +395,72 @@ export async function perbaruiKoreksiTipe(
   }
 }
 
-export async function hapusSemuaVersiProyek(proyekId: string): Promise<void> {
+export async function tandaiDatasetCloudId(
+  pemilikId: string,
+  idVersi: string,
+  datasetCloudId: string,
+): Promise<VersiDataset> {
+  const db = await bukaDatabase();
+  try {
+    return await new Promise<VersiDataset>((resolve, reject) => {
+      const tx = db.transaction(STORE_VERSI, "readwrite");
+      const store = tx.objectStore(STORE_VERSI);
+      const reqAmbil = store.get(idVersi);
+      let terbaru: VersiDataset | null = null;
+
+      reqAmbil.onsuccess = () => {
+        const ada = reqAmbil.result as VersiDataset | undefined;
+        if (!ada || (ada.pemilikId || PEMILIK_COBA) !== pemilikId) {
+          reject(
+            new GalatPenyimpanan(
+              "galat_penyimpanan",
+              "Versi data tidak ditemukan di browser.",
+            ),
+          );
+          return;
+        }
+        terbaru = normalisasiRekaman({
+          ...ada,
+          datasetCloudId,
+        });
+        const reqPut = store.put(terbaru);
+        reqPut.onerror = () => reject(petakanGalatIdb(reqPut.error));
+      };
+
+      reqAmbil.onerror = () => reject(petakanGalatIdb(reqAmbil.error));
+      tx.oncomplete = () => {
+        if (terbaru) {
+          resolve(terbaru);
+        } else {
+          reject(
+            new GalatPenyimpanan(
+              "galat_penyimpanan",
+              "Gagal memperbarui tanda sinkronisasi.",
+            ),
+          );
+        }
+      };
+      tx.onerror = () => reject(petakanGalatIdb(tx.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function hapusSemuaVersiProyek(
+  pemilikId: string,
+  proyekId: string,
+): Promise<void> {
   const db = await bukaDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_VERSI, "readwrite");
       const store = tx.objectStore(STORE_VERSI);
-      const indeks = store.index("proyekId");
-      const reqKunci = indeks.getAllKeys(IDBKeyRange.only(proyekId));
+      const indeks = store.index("pemilik_proyek");
+      const reqKunci = indeks.getAllKeys(
+        IDBKeyRange.only([pemilikId, proyekId]),
+      );
 
       reqKunci.onsuccess = () => {
         for (const kunci of reqKunci.result) {
@@ -274,6 +469,92 @@ export async function hapusSemuaVersiProyek(proyekId: string): Promise<void> {
       };
 
       reqKunci.onerror = () => reject(petakanGalatIdb(reqKunci.error));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(petakanGalatIdb(tx.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function hapusSemuaDataPemilik(pemilikId: string): Promise<void> {
+  const db = await bukaDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_VERSI, "readwrite");
+      const store = tx.objectStore(STORE_VERSI);
+      const indeks = store.index("pemilikId");
+      const reqKunci = indeks.getAllKeys(IDBKeyRange.only(pemilikId));
+
+      reqKunci.onsuccess = () => {
+        for (const kunci of reqKunci.result) {
+          store.delete(kunci);
+        }
+      };
+
+      reqKunci.onerror = () => reject(petakanGalatIdb(reqKunci.error));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(petakanGalatIdb(tx.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function ambilCheckpointMigrasi(
+  userId: string,
+  sumberProyekId: string,
+): Promise<CheckpointMigrasi | null> {
+  const db = await bukaDatabase();
+  try {
+    return await new Promise<CheckpointMigrasi | null>((resolve, reject) => {
+      const tx = db.transaction(STORE_MIGRASI, "readonly");
+      const req = tx
+        .objectStore(STORE_MIGRASI)
+        .get(`${userId}::${sumberProyekId}`);
+
+      req.onsuccess = () =>
+        resolve((req.result as CheckpointMigrasi | undefined) ?? null);
+      req.onerror = () => reject(petakanGalatIdb(req.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function simpanCheckpointMigrasi(
+  checkpoint: CheckpointMigrasi,
+): Promise<void> {
+  const db = await bukaDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_MIGRASI, "readwrite");
+      const req = tx.objectStore(STORE_MIGRASI).put(checkpoint);
+      req.onerror = () => reject(petakanGalatIdb(req.error));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(petakanGalatIdb(tx.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function hapusCheckpointMigrasi(
+  userId: string,
+  sumberProyekId: string,
+): Promise<void> {
+  const db = await bukaDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_MIGRASI, "readwrite");
+      const req = tx
+        .objectStore(STORE_MIGRASI)
+        .delete(`${userId}::${sumberProyekId}`);
+      req.onerror = () => reject(petakanGalatIdb(req.error));
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(petakanGalatIdb(tx.error));
       tx.onabort = () => reject(petakanGalatIdb(tx.error));

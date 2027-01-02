@@ -24,7 +24,32 @@ function bacaManifestKemasan(): ManifestKemasan {
   }
 }
 
+function ambilOriginSupabase(): string | null {
+  const nilai = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (!nilai || nilai.includes("GANTI")) {
+    return null;
+  }
+  try {
+    const parsed = new URL(nilai);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.origin;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 const manifest = bacaManifestKemasan();
+const originSupabase = ambilOriginSupabase();
+
+const sumberConnect = [
+  "'self'",
+  "http://localhost:8000",
+  ...(originSupabase ? [originSupabase] : []),
+  "https://*.onrender.com",
+  "https://cdn.jsdelivr.net",
+].join(" ");
 
 const kebijakanCspReportOnly = [
   "default-src 'self'",
@@ -32,7 +57,7 @@ const kebijakanCspReportOnly = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' http://localhost:8000 https://*.supabase.co https://*.onrender.com https://cdn.jsdelivr.net",
+  `connect-src ${sumberConnect}`,
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",

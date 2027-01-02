@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/components/auth/KonteksAuth";
 import {
   JALUR_IKON,
   ambilIdProyekAktif,
@@ -15,8 +16,13 @@ interface PropsSidebar {
 
 export function Sidebar({ terbuka, onTutup }: PropsSidebar) {
   const pathname = usePathname();
+  const { pengguna, memuat } = useAuth();
   const idProyek = ambilIdProyekAktif(pathname);
   const kelompokMenu = buatKelompokMenu(idProyek);
+  const tujuanMasuk =
+    pathname && pathname !== "/masuk" && !pathname.startsWith("/auth/")
+      ? `/masuk?tujuan=${encodeURIComponent(pathname)}`
+      : "/masuk";
 
   return (
     <nav
@@ -89,6 +95,40 @@ export function Sidebar({ terbuka, onTutup }: PropsSidebar) {
           })}
         </div>
       ))}
+
+      <div className="mt-auto pt-4">
+        <div className="rounded-isi border border-garis bg-panel px-2.5 py-2 text-[12px]">
+          {memuat ? (
+            <span className="text-redup">Memeriksa sesi...</span>
+          ) : pengguna ? (
+            <div className="flex flex-col gap-1">
+              <span className="truncate font-medium text-teks">
+                {pengguna.user_metadata?.user_name ??
+                  pengguna.email ??
+                  "Akun GitHub"}
+              </span>
+              <Link
+                href="/pengaturan"
+                onClick={onTutup}
+                className="text-redup no-underline hover:text-teks"
+              >
+                Kelola akun atau keluar
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <span className="text-redup">Mode coba tanpa akun</span>
+              <Link
+                href={tujuanMasuk}
+                onClick={onTutup}
+                className="font-medium text-lime no-underline hover:underline"
+              >
+                Masuk dengan GitHub
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
     </nav>
   );
 }

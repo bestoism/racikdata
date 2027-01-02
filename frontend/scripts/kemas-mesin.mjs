@@ -147,8 +147,9 @@ const initIsi = berkasPython["racik_mesin/__init__.py"] ?? "";
 const cocokVersi = /__version__\s*=\s*["']([^"']+)["']/.exec(initIsi);
 const versi = cocokVersi ? cocokVersi[1] : "0.0.0";
 
-const isiBundelJson = `${JSON.stringify({ versi, berkas: berkasPython }, null, 2)}\n`;
-const hashMesin = hitungHashPendek(isiBundelJson);
+const isiBundelSementara = `${JSON.stringify({ versi, berkas: berkasPython }, null, 2)}\n`;
+const hashMesin = hitungHashPendek(isiBundelSementara);
+const isiBundelJson = `${JSON.stringify({ versi, hashMesin, berkas: berkasPython }, null, 2)}\n`;
 const urlBundel = `/racik-mesin.json?v=${hashMesin}`;
 
 // 2. Bangun public/mesin-worker.mjs mandiri dari konstanta.ts + worker.ts
