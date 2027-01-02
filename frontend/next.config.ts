@@ -1,4 +1,29 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { NextConfig } from "next";
+
+interface ManifestKemasan {
+  urlWorker?: string;
+  urlBundel?: string;
+}
+
+function bacaManifestKemasan(): ManifestKemasan {
+  const jalur = path.resolve(
+    process.cwd(),
+    "public",
+    "racik-mesin-manifest.json",
+  );
+  if (!fs.existsSync(jalur)) {
+    return {};
+  }
+  try {
+    return JSON.parse(fs.readFileSync(jalur, "utf8")) as ManifestKemasan;
+  } catch {
+    return {};
+  }
+}
+
+const manifest = bacaManifestKemasan();
 
 const kebijakanCspReportOnly = [
   "default-src 'self'",
@@ -14,6 +39,10 @@ const kebijakanCspReportOnly = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_URL_WORKER_MESIN: manifest.urlWorker ?? "/mesin-worker.mjs",
+    NEXT_PUBLIC_URL_BUNDEL_MESIN: manifest.urlBundel ?? "/racik-mesin.json",
+  },
   turbopack: {
     rules: {
       "*.css": {

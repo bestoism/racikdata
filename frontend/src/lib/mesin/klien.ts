@@ -1,0 +1,322 @@
+import { BATAS_UKURAN_FILE_BYTE } from "./konstanta";
+import {
+  GalatMesin,
+  type AksiWorker,
+  type BalasanWorker,
+  type HasilBaca,
+  type HasilEkspor,
+  type HasilLatih,
+  type HasilMuat,
+  type HasilPeriksaKontrak,
+  type HasilPrediksi,
+  type HasilProfil,
+  type KontrakData,
+  type OpsiEkspor,
+  type OpsiLatih,
+  type OpsiPrediksi,
+  type PermintaanWorker,
+  type ProgresWorker,
+  type TemuanKebocoran,
+  type TugasModel,
+} from "./tipe";
+
+interface PekerjaanTertunda {
+  id: string;
+  aksi: AksiWorker;
+  isi?: unknown;
+  transfer?: Transferable[];
+  onProgres?: (progres: ProgresWorker) => void;
+  resolve: (nilai: unknown) => void;
+  reject: (alasan: Error) => void;
+}
+
+const URL_WORKER_MESIN =
+  process.env.NEXT_PUBLIC_URL_WORKER_MESIN ?? "/mesin-worker.mjs";
+
+export class KlienMesin {
+  private worker: Worker | null = null;
+  private aktif: PekerjaanTertunda | null = null;
+  private antrean: PekerjaanTertunda[] = [];
+  private nomorUrut = 0;
+  private sudahMuat = false;
+  private sudahBaca = false;
+
+  private pastikanWorker(): Worker {
+    if (!this.worker) {
+      const workerBaru = new Worker(URL_WORKER_MESIN, {
+        type: "module",
+      });
+      workerBaru.onmessage = (event: MessageEvent<BalasanWorker>) => {
+        this.tanganiPesan(workerBaru, event.data);
+      };
+      workerBaru.onerror = () => {
+        this.tanganiCrash(workerBaru);
+      };
+      this.worker = workerBaru;
+    }
+    return this.worker;
+  }
+
+  private tanganiPesan(sumber: Worker, pesan: BalasanWorker): void {
+    if (sumber !== this.worker || !this.aktif || pesan.id !== this.aktif.id) {
+      return;
+    }
+
+    if (pesan.jenis === "progres") {
+      this.aktif.onProgres?.(pesan.isi);
+      return;
+    }
+
+    const pekerjaan = this.aktif;
+    this.aktif = null;
+
+    if (pesan.jenis === "hasil") {
+      if (pekerjaan.aksi === "muat") {
+        this.sudahMuat = true;
+      } else if (pekerjaan.aksi === "baca") {
+        this.sudahBaca = true;
+      }
+      pekerjaan.resolve(pesan.isi);
+    } else {
+      pekerjaan.reject(new GalatMesin(pesan.isi.kode, pesan.isi.pesan));
+    }
+
+    this.jalankanBerikutnya();
+  }
+
+  private tanganiCrash(sumber: Worker): void {
+    if (sumber !== this.worker) {
+      return;
+    }
+    sumber.terminate();
+    this.worker = null;
+    this.sudahMuat = false;
+    this.sudahBaca = false;
+
+    const galat = new GalatMesin(
+      "galat_mesin",
+      "Worker berhenti mendadak. Muat ulang data lalu coba lagi.",
+    );
+    const pekerjaanAktif = this.aktif;
+    const sisaAntrean = this.antrean.splice(0);
+    this.aktif = null;
+
+    pekerjaanAktif?.reject(galat);
+    for (const item of sisaAntrean) {
+      item.reject(galat);
+    }
+  }
+
+  private jalankanBerikutnya(): void {
+    if (this.aktif || this.antrean.length === 0) {
+      return;
+    }
+
+    const berikutnya = this.antrean.shift()!;
+    this.aktif = berikutnya;
+
+    const worker = this.pastikanWorker();
+    const permintaan: PermintaanWorker = {
+      id: berikutnya.id,
+      aksi: berikutnya.aksi,
+      isi: berikutnya.isi,
+    };
+
+    if (berikutnya.transfer && berikutnya.transfer.length > 0) {
+      worker.postMessage(permintaan, berikutnya.transfer);
+    } else {
+      worker.postMessage(permintaan);
+    }
+  }
+
+  private kirim<THasil>(
+    aksi: AksiWorker,
+    isi?: unknown,
+    opsi?: {
+      onProgres?: (progres: ProgresWorker) => void;
+      transfer?: Transferable[];
+    },
+  ): Promise<THasil> {
+    this.nomorUrut += 1;
+    const id = `tugas-${this.nomorUrut}`;
+
+    return new Promise<THasil>((resolve, reject) => {
+      this.antrean.push({
+        id,
+        aksi,
+        isi,
+        transfer: opsi?.transfer,
+        onProgres: opsi?.onProgres,
+        resolve: (nilai) => resolve(nilai as THasil),
+        reject,
+      });
+      this.jalankanBerikutnya();
+    });
+  }
+
+  get siap(): boolean {
+    return this.sudahMuat;
+  }
+
+  get punyaData(): boolean {
+    return this.sudahBaca;
+  }
+
+  get sedangSibuk(): boolean {
+    return this.aktif !== null || this.antrean.length > 0;
+  }
+
+  muat(onProgres?: (progres: ProgresWorker) => void): Promise<HasilMuat> {
+    return this.kirim<HasilMuat>("muat", undefined, { onProgres });
+  }
+
+  async baca(
+    sumber: File | ArrayBuffer,
+    desimal: "." | "," = ".",
+  ): Promise<HasilBaca> {
+    const bufferAsli =
+      sumber instanceof ArrayBuffer ? sumber : await sumber.arrayBuffer();
+
+    if (bufferAsli.byteLength > BATAS_UKURAN_FILE_BYTE) {
+      throw new GalatMesin(
+        "file_terlalu_besar",
+        "Ukuran berkas melebihi batas 10 MB.",
+      );
+    }
+
+    // Selalu salin agar buffer milik pemanggil tetap utuh untuk pembacaan ulang setelah batal().
+    const bufferTransfer = bufferAsli.slice(0);
+    return this.kirim<HasilBaca>(
+      "baca",
+      { buffer: bufferTransfer, desimal },
+      { transfer: [bufferTransfer] },
+    );
+  }
+
+  profil(): Promise<HasilProfil> {
+    return this.kirim<HasilProfil>("profil");
+  }
+
+  usulkanKontrak(nama: string): Promise<KontrakData> {
+    return this.kirim<KontrakData>("usulkanKontrak", { nama });
+  }
+
+  async periksaKontrak(
+    kontrak: KontrakData,
+    sumberBaru?: File | ArrayBuffer,
+    desimal: "." | "," = ".",
+  ): Promise<HasilPeriksaKontrak> {
+    if (!sumberBaru) {
+      return this.kirim<HasilPeriksaKontrak>("periksaKontrak", { kontrak });
+    }
+
+    const bufferAsli =
+      sumberBaru instanceof ArrayBuffer
+        ? sumberBaru
+        : await sumberBaru.arrayBuffer();
+
+    if (bufferAsli.byteLength > BATAS_UKURAN_FILE_BYTE) {
+      throw new GalatMesin(
+        "file_terlalu_besar",
+        "Ukuran berkas melebihi batas 10 MB.",
+      );
+    }
+
+    const bufferTransfer = bufferAsli.slice(0);
+    return this.kirim<HasilPeriksaKontrak>(
+      "periksaKontrak",
+      { kontrak, buffer: bufferTransfer, desimal },
+      { transfer: [bufferTransfer] },
+    );
+  }
+
+  terapkanResep(resep: unknown): Promise<never> {
+    return this.kirim<never>("terapkanResep", resep);
+  }
+
+  cekKebocoran(
+    target: string,
+    tugas: TugasModel,
+  ): Promise<TemuanKebocoran[]> {
+    return this.kirim<TemuanKebocoran[]>("cekKebocoran", { target, tugas });
+  }
+
+  latih(
+    opsi: OpsiLatih,
+    onProgres?: (progres: ProgresWorker) => void,
+  ): Promise<HasilLatih> {
+    return this.kirim<HasilLatih>("latih", opsi, { onProgres });
+  }
+
+  async prediksi(opsi: OpsiPrediksi): Promise<HasilPrediksi> {
+    if (!opsi.buffer) {
+      return this.kirim<HasilPrediksi>("prediksi", opsi);
+    }
+    if (opsi.buffer.byteLength > BATAS_UKURAN_FILE_BYTE) {
+      throw new GalatMesin(
+        "file_terlalu_besar",
+        "Ukuran berkas melebihi batas 10 MB.",
+      );
+    }
+    const bufferTransfer = opsi.buffer.slice(0);
+    return this.kirim<HasilPrediksi>(
+      "prediksi",
+      { ...opsi, buffer: bufferTransfer },
+      { transfer: [bufferTransfer] },
+    );
+  }
+
+  ekspor(opsi: OpsiEkspor): Promise<HasilEkspor> {
+    return this.kirim<HasilEkspor>("ekspor", opsi);
+  }
+
+  batal(): void {
+    if (this.worker) {
+      this.worker.terminate();
+      this.worker = null;
+    }
+
+    this.sudahMuat = false;
+    this.sudahBaca = false;
+
+    const galatBatal = new GalatMesin(
+      "dibatalkan",
+      "Pekerjaan dibatalkan oleh pengguna.",
+    );
+
+    const pekerjaanAktif = this.aktif;
+    const sisaAntrean = this.antrean.splice(0);
+    this.aktif = null;
+
+    pekerjaanAktif?.reject(galatBatal);
+    for (const item of sisaAntrean) {
+      item.reject(galatBatal);
+    }
+
+    // Siapkan worker baru segera agar pekerjaan berikutnya langsung bisa berjalan.
+    this.pastikanWorker();
+  }
+
+  tutup(): void {
+    if (this.worker) {
+      this.worker.terminate();
+      this.worker = null;
+    }
+    this.sudahMuat = false;
+    this.sudahBaca = false;
+
+    const galatTutup = new GalatMesin(
+      "dibatalkan",
+      "Klien mesin ditutup.",
+    );
+
+    const pekerjaanAktif = this.aktif;
+    const sisaAntrean = this.antrean.splice(0);
+    this.aktif = null;
+
+    pekerjaanAktif?.reject(galatTutup);
+    for (const item of sisaAntrean) {
+      item.reject(galatTutup);
+    }
+  }
+}

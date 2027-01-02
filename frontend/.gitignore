@@ -36,6 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# hasil kemasan mesin saat build
+/public/racik-mesin.json
+/public/mesin-worker.mjs
+/public/racik-mesin-manifest.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

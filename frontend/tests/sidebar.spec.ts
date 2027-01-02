@@ -150,6 +150,66 @@ test.describe("Kerangka sidebar dan token desain", () => {
     await expect(sidebar).not.toBeVisible();
   });
 
+  test("navigasi keyboard dengan Tab dan Enter pada sidebar tanpa memuat Pyodide", async ({
+    page,
+  }) => {
+    const permintaanCdn: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().includes("cdn.jsdelivr.net")) {
+        permintaanCdn.push(req.url());
+      }
+    });
+
+    await page.setViewportSize({ width: 1320, height: 800 });
+    await page.goto("/");
+
+    const sidebar = page.getByRole("navigation", { name: "Menu utama" });
+    const tautanMerek = sidebar.getByRole("link", {
+      name: "RacikData",
+      exact: true,
+    });
+    const tautanBeranda = sidebar.getByRole("link", {
+      name: "Beranda",
+      exact: true,
+    });
+    const tautanData = sidebar.getByRole("link", { name: "Data", exact: true });
+    const tautanKontrak = sidebar.getByRole("link", {
+      name: "Kontrak data",
+      exact: true,
+    });
+
+    await page.keyboard.press("Tab");
+    await expect(tautanMerek).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(tautanBeranda).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(tautanData).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(tautanKontrak).toBeFocused();
+
+    const gayaFokus = await tautanKontrak.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+      };
+    });
+    expect(gayaFokus.outlineStyle).not.toBe("none");
+    expect(gayaFokus.outlineWidth).not.toBe("0px");
+
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("/proyek/awal/kontrak");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Kontrak data" }),
+    ).toBeVisible();
+    await expect(tautanKontrak).toHaveAttribute("aria-current", "page");
+
+    expect(permintaanCdn).toEqual([]);
+  });
+
   test("semua rute kerangka terbuka dengan status 200 dan judul sesuai", async ({
     page,
   }) => {

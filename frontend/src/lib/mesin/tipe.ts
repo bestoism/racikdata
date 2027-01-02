@@ -1,0 +1,242 @@
+export type AksiWorker =
+  | "muat"
+  | "baca"
+  | "profil"
+  | "usulkanKontrak"
+  | "periksaKontrak"
+  | "terapkanResep"
+  | "cekKebocoran"
+  | "latih"
+  | "prediksi"
+  | "ekspor";
+
+export type KodeGalatMesin =
+  | "data_tidak_sah"
+  | "dibatalkan"
+  | "belum_tersedia"
+  | "belum_dimuat"
+  | "data_belum_dibaca"
+  | "model_belum_dilatih"
+  | "data_ditolak"
+  | "file_terlalu_besar"
+  | "gagal_muat_pyodide"
+  | "galat_mesin";
+
+export interface ProgresWorker {
+  tahap: string;
+  pesan: string;
+  selesai?: number;
+  total?: number;
+  algoritma?: string;
+}
+
+export interface GalatWorker {
+  kode: KodeGalatMesin;
+  pesan: string;
+}
+
+export interface PermintaanWorker<TIsi = unknown> {
+  id: string;
+  aksi: AksiWorker;
+  isi?: TIsi;
+}
+
+export type BalasanWorker<THasil = unknown> =
+  | {
+      id: string;
+      jenis: "progres";
+      isi: ProgresWorker;
+    }
+  | {
+      id: string;
+      jenis: "hasil";
+      isi: THasil;
+    }
+  | {
+      id: string;
+      jenis: "galat";
+      isi: GalatWorker;
+    };
+
+export interface VersiPustaka {
+  pyodide: string;
+  pandas: string;
+  scikit_learn: string;
+  joblib: string;
+  racik_mesin: string;
+}
+
+export interface HasilMuat {
+  versi: VersiPustaka;
+  waktu_muat_ms: number;
+}
+
+export interface IsiBaca {
+  buffer: ArrayBuffer;
+  desimal?: "." | ",";
+}
+
+export interface HasilBaca {
+  baris: number;
+  jumlah_kolom: number;
+  kolom: string[];
+}
+
+export type TipeKolom =
+  | "teks"
+  | "bilangan_bulat"
+  | "desimal"
+  | "tanggal"
+  | "boolean"
+  | "kategori";
+
+export interface ProfilKolom {
+  nama: string;
+  tipe: TipeKolom;
+  kosong: number;
+  kosong_persen: number;
+  unik: number;
+  min?: number;
+  maks?: number;
+  rata_rata?: number;
+  median?: number;
+  pencilan?: number;
+  teratas?: Record<string, number>;
+}
+
+export interface HasilProfil {
+  baris: number;
+  jumlah_kolom: number;
+  duplikat: number;
+  kolom: ProfilKolom[];
+}
+
+export interface AturanKolom {
+  nama: string;
+  tipe: TipeKolom;
+  wajib: boolean;
+  unik: boolean;
+  data_pribadi: boolean;
+  tingkat: "tolak" | "peringatan";
+  nilai_sah?: string[];
+  min?: number;
+  maks?: number;
+  pola?: string;
+}
+
+export interface KontrakData {
+  nama: string;
+  versi: string;
+  status: "draf" | "aktif" | "usang";
+  tabel: {
+    min_baris: number;
+  };
+  kolom: AturanKolom[];
+}
+
+export interface TemuanKontrak {
+  kolom: string | null;
+  aturan: string;
+  jumlah: number;
+  contoh_baris: number[];
+  tingkat: "tolak" | "peringatan";
+  pesan: string;
+}
+
+export interface HasilPeriksaKontrak {
+  status: "lolos" | "peringatan" | "ditolak";
+  temuan: TemuanKontrak[];
+}
+
+export interface TemuanKebocoran {
+  kolom: string | null;
+  jenis: "mirip_id" | "terlalu_sempurna" | "duplikat";
+  skor?: number;
+  jumlah?: number;
+  pesan: string;
+}
+
+export type TugasModel = "klasifikasi" | "regresi";
+
+export interface KonfigurasiLatih {
+  split?: "acak" | "grup" | "waktu";
+  porsi_uji?: number;
+  lipatan?: number;
+  buang?: string[];
+  kolom_grup?: string;
+  kolom_waktu?: string;
+}
+
+export interface OpsiLatih {
+  target: string;
+  tugas: TugasModel;
+  algoritma: string[];
+  cfg?: KonfigurasiLatih;
+}
+
+export interface SkorAlgoritma {
+  algoritma: string;
+  rata_rata: number;
+  simpangan: number;
+}
+
+export interface HasilLatih {
+  tugas: TugasModel;
+  target: string;
+  metrik: "f1_makro" | "mae";
+  papan: SkorAlgoritma[];
+  pemenang: string;
+  uji: Record<string, number>;
+  uji_dasar: Record<string, number>;
+  baris: {
+    latih: number;
+    uji: number;
+    target_kosong: number;
+  };
+  fitur: string[];
+  konfigurasi: KonfigurasiLatih & { acak: number };
+  penting: Array<{ fitur: string; nilai: number }>;
+  kelas?: string[];
+  matriks?: number[][];
+}
+
+export interface OpsiPrediksi {
+  buffer?: ArrayBuffer;
+  desimal?: "." | ",";
+  baris?: Record<string, unknown>[];
+  kontrak?: KontrakData;
+}
+
+export interface HasilPrediksi {
+  jumlah_baris: number;
+  prediksi: Array<string | number>;
+}
+
+export type OpsiEkspor =
+  | { jenis: "csv" }
+  | {
+      jenis: "notebook";
+      nama_file: string;
+      target: string;
+      tugas: TugasModel;
+      algoritma: string[];
+      cfg: KonfigurasiLatih;
+    }
+  | { jenis: "odcs"; kontrak: KontrakData; id_kontrak: string }
+  | { jenis: "model" };
+
+export type HasilEkspor =
+  | { jenis: "csv"; teks: string }
+  | { jenis: "notebook"; teks: string }
+  | { jenis: "odcs"; data: Record<string, unknown> }
+  | { jenis: "model"; buffer: ArrayBuffer };
+
+export class GalatMesin extends Error {
+  readonly kode: KodeGalatMesin;
+
+  constructor(kode: KodeGalatMesin, pesan: string) {
+    super(pesan);
+    this.name = "GalatMesin";
+    this.kode = kode;
+  }
+}

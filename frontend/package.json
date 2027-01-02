@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "kemas:mesin": "node scripts/kemas-mesin.mjs",
+    "predev": "npm run kemas:mesin",
     "dev": "next dev",
+    "prebuild": "npm run kemas:mesin",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
