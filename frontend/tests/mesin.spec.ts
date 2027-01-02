@@ -165,7 +165,7 @@ test.describe("Mesin Pyodide di browser", () => {
     await expect(page.getByTestId("versi-pandas")).toHaveText("3.0.2");
     await expect(page.getByTestId("versi-sklearn")).toHaveText("1.8.0");
     await expect(page.getByTestId("versi-joblib")).toHaveText("1.5.3");
-    await expect(page.getByTestId("versi-racik-mesin")).toHaveText("0.1.1");
+    await expect(page.getByTestId("versi-racik-mesin")).toHaveText("0.1.3");
 
     const versiRacikMesin = await page
       .getByTestId("versi-racik-mesin")

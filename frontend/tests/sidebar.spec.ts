@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const SEMUA_MENU = [
+  "Daftar proyek",
   "Beranda",
   "Data",
   "Kontrak data",
@@ -68,6 +69,13 @@ test.describe("Kerangka sidebar dan token desain", () => {
         sidebar.getByRole("link", { name: label, exact: true }),
       ).toBeVisible();
     }
+
+    // Kotak akun / tombol Masuk di bawah sidebar harus terlihat di layar tanpa perlu menggulir.
+    const kotakAkun = await page
+      .getByTestId("sidebar-kotak-akun")
+      .boundingBox();
+    expect(kotakAkun).not.toBeNull();
+    expect(kotakAkun!.y + kotakAkun!.height).toBeLessThanOrEqual(800);
 
     const gaya = await page.evaluate(() => ({
       bahasa: document.documentElement.lang,
@@ -168,6 +176,10 @@ test.describe("Kerangka sidebar dan token desain", () => {
       name: "RacikData",
       exact: true,
     });
+    const tautanDaftar = sidebar.getByRole("link", {
+      name: "Daftar proyek",
+      exact: true,
+    });
     const tautanBeranda = sidebar.getByRole("link", {
       name: "Beranda",
       exact: true,
@@ -180,6 +192,9 @@ test.describe("Kerangka sidebar dan token desain", () => {
 
     await page.keyboard.press("Tab");
     await expect(tautanMerek).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(tautanDaftar).toBeFocused();
 
     await page.keyboard.press("Tab");
     await expect(tautanBeranda).toBeFocused();

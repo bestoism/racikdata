@@ -4,12 +4,14 @@ import {
   type AksiWorker,
   type BalasanWorker,
   type HasilBaca,
+  type HasilBandingkanKontrak,
   type HasilEkspor,
   type HasilLatih,
   type HasilMuat,
   type HasilPeriksaKontrak,
   type HasilPrediksi,
   type HasilProfil,
+  type HasilValidasiPola,
   type KontrakData,
   type OpsiEkspor,
   type OpsiLatih,
@@ -207,9 +209,13 @@ export class KlienMesin {
     kontrak: KontrakData,
     sumberBaru?: File | ArrayBuffer,
     desimal: "." | "," = ".",
+    abaikanKolom: string[] = [],
   ): Promise<HasilPeriksaKontrak> {
     if (!sumberBaru) {
-      return this.kirim<HasilPeriksaKontrak>("periksaKontrak", { kontrak });
+      return this.kirim<HasilPeriksaKontrak>("periksaKontrak", {
+        kontrak,
+        abaikanKolom,
+      });
     }
 
     const ukuran =
@@ -232,9 +238,23 @@ export class KlienMesin {
     const bufferTransfer = bufferAsli.slice(0);
     return this.kirim<HasilPeriksaKontrak>(
       "periksaKontrak",
-      { kontrak, buffer: bufferTransfer, desimal },
+      { kontrak, buffer: bufferTransfer, desimal, abaikanKolom },
       { transfer: [bufferTransfer] },
     );
+  }
+
+  bandingkanKontrak(
+    lama: KontrakData,
+    baru: KontrakData,
+  ): Promise<HasilBandingkanKontrak> {
+    return this.kirim<HasilBandingkanKontrak>("bandingkanKontrak", {
+      lama,
+      baru,
+    });
+  }
+
+  validasiPola(pola: string): Promise<HasilValidasiPola> {
+    return this.kirim<HasilValidasiPola>("validasiPola", { pola });
   }
 
   terapkanResep(resep: unknown): Promise<never> {

@@ -31,7 +31,7 @@ export function Sidebar({ terbuka, onTutup }: PropsSidebar) {
       className="sidebar-utama"
       data-terbuka={terbuka ? "true" : "false"}
     >
-      <div className="flex items-center justify-between px-[10px] pt-1 pb-[18px]">
+      <div className="flex flex-none items-center justify-between px-[10px] pt-1 pb-3">
         <Link
           href="/"
           onClick={onTutup}
@@ -58,45 +58,50 @@ export function Sidebar({ terbuka, onTutup }: PropsSidebar) {
         </button>
       </div>
 
-      {kelompokMenu.map((kelompok) => (
-        <div key={kelompok.judul} className="flex flex-col gap-[2px]">
-          <h2 className="mt-[14px] mb-1 ml-[10px] mr-[10px] text-[12px] font-medium text-redup">
-            {kelompok.judul}
-          </h2>
-          {kelompok.item.map((item) => {
-            const aktif = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onTutup}
-                aria-current={aktif ? "page" : undefined}
-                className={`flex w-full items-center gap-[10px] rounded-tombol px-[10px] py-2 text-left text-[14px] no-underline transition-colors ${
-                  aktif
-                    ? "bg-naik text-teks"
-                    : "text-redup hover:bg-bidang hover:text-teks"
-                }`}
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.4}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="h-4 w-4 flex-none"
+      <div className="sidebar-daftar-menu">
+        {kelompokMenu.map((kelompok) => (
+          <div key={kelompok.judul} className="flex flex-col gap-[2px]">
+            <h2 className="mt-3 mb-1 ml-[10px] mr-[10px] text-[12px] font-medium text-redup">
+              {kelompok.judul}
+            </h2>
+            {kelompok.item.map((item) => {
+              const aktif = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onTutup}
+                  aria-current={aktif ? "page" : undefined}
+                  className={`flex w-full items-center gap-[10px] rounded-tombol px-[10px] py-2 text-left text-[14px] no-underline transition-colors ${
+                    aktif
+                      ? "bg-naik text-teks"
+                      : "text-redup hover:bg-bidang hover:text-teks"
+                  }`}
                 >
-                  <path d={JALUR_IKON[item.ikon]} />
-                </svg>
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="h-4 w-4 flex-none"
+                  >
+                    <path d={JALUR_IKON[item.ikon]} />
+                  </svg>
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </div>
 
-      <div className="mt-auto pt-4">
+      <div
+        data-testid="sidebar-kotak-akun"
+        className="flex-none border-t border-garis pt-3"
+      >
         <div className="rounded-isi border border-garis bg-panel px-2.5 py-2 text-[12px]">
           {memuat ? (
             <span className="text-redup">Memeriksa sesi...</span>

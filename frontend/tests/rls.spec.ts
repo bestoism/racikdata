@@ -115,7 +115,7 @@ test.describe("RLS Supabase dua akun", () => {
         desimal: ".",
         asal: "unggah",
         koreksiTipe: {},
-        versiMesin: "0.1.1",
+        versiMesin: "0.1.3",
         hashMesin: "uji_rls_hash",
       });
 
@@ -126,6 +126,140 @@ test.describe("RLS Supabase dua akun", () => {
         .single();
       expect(buatDataset.error).toBeNull();
       expect(buatDataset.data?.proyek_id).toBe(idProyekA);
+      const idDatasetA = buatDataset.data!.id;
+
+      // 1b. Akun A membuat draf kontrak 1.0.0, mengaktifkannya lewat aktifkan_kontrak, lalu cek trigger jaga_kontrak
+      const isiKontrak1 = {
+        nama: "pelanggan_rls",
+        versi: "1.0.0",
+        status: "draf",
+        tabel: { min_baris: 1 },
+        kolom: [
+          {
+            nama: "kolom_angka",
+            tipe: "bilangan_bulat",
+            wajib: true,
+            unik: false,
+            min: 1,
+            maks: 100,
+            data_pribadi: false,
+            tingkat: "tolak",
+          },
+        ],
+      };
+
+      const buatKontrak1 = await klienA
+        .from("kontrak")
+        .insert({
+          proyek_id: idProyekA,
+          nama: "pelanggan_rls",
+          versi: "1.0.0",
+          status: "draf",
+          isi: isiKontrak1,
+          catatan: "Draf pertama",
+        })
+        .select("id, status")
+        .single();
+      expect(buatKontrak1.error).toBeNull();
+      const idKontrak1 = buatKontrak1.data!.id;
+
+      // Akun B tidak bisa memanggil aktifkan_kontrak untuk kontrak milik Akun A
+      const aktifkanOlehB = await klienB.rpc("aktifkan_kontrak", {
+        p_id: idKontrak1,
+      });
+      expect(aktifkanOlehB.error).not.toBeNull();
+
+      // Akun A mengaktifkan kontrak 1.0.0 lewat RPC aktifkan_kontrak
+      const aktifkan1 = await klienA.rpc("aktifkan_kontrak", {
+        p_id: idKontrak1,
+      });
+      expect(aktifkan1.error).toBeNull();
+
+      const cekKontrak1 = await klienA
+        .from("kontrak")
+        .select("status")
+        .eq("id", idKontrak1)
+        .single();
+      expect(cekKontrak1.data?.status).toBe("aktif");
+
+      // Trigger jaga_kontrak menolak pengubahan isi pada kontrak aktif
+      const ubahKontrakAktifA = await klienA
+        .from("kontrak")
+        .update({ isi: { ...isiKontrak1, tabel: { min_baris: 99 } } })
+        .eq("id", idKontrak1);
+      expect(ubahKontrakAktifA.error).not.toBeNull();
+
+      // Akun A membuat draf 2.0.0 dan mengaktifkannya -> 1.0.0 otomatis jadi usang
+      const buatKontrak2 = await klienA
+        .from("kontrak")
+        .insert({
+          proyek_id: idProyekA,
+          nama: "pelanggan_rls",
+          versi: "2.0.0",
+          status: "draf",
+          isi: { ...isiKontrak1, versi: "2.0.0", tabel: { min_baris: 5 } },
+          catatan: "Versi kedua",
+        })
+        .select("id")
+        .single();
+      expect(buatKontrak2.error).toBeNull();
+      const idKontrak2 = buatKontrak2.data!.id;
+
+      const aktifkan2 = await klienA.rpc("aktifkan_kontrak", {
+        p_id: idKontrak2,
+      });
+      expect(aktifkan2.error).toBeNull();
+
+      const cekStatus1Dan2 = await klienA
+        .from("kontrak")
+        .select("id, versi, status")
+        .eq("proyek_id", idProyekA)
+        .order("versi", { ascending: true });
+      expect(cekStatus1Dan2.error).toBeNull();
+      expect(cekStatus1Dan2.data?.map((k) => [k.versi, k.status])).toEqual([
+        ["1.0.0", "usang"],
+        ["2.0.0", "aktif"],
+      ]);
+
+      // 1c. Akun A menyimpan pemeriksaan untuk dataset dan untuk File baru (dataset_id null)
+      const periksaDs = await klienA
+        .from("pemeriksaan")
+        .insert({
+          proyek_id: idProyekA,
+          kontrak_id: idKontrak2,
+          dataset_id: idDatasetA,
+          sumber: "web",
+          status: "lolos",
+          temuan: [],
+        })
+        .select("id, dataset_id")
+        .single();
+      expect(periksaDs.error).toBeNull();
+      expect(periksaDs.data?.dataset_id).toBe(idDatasetA);
+
+      const periksaFileBaru = await klienA
+        .from("pemeriksaan")
+        .insert({
+          proyek_id: idProyekA,
+          kontrak_id: idKontrak2,
+          dataset_id: null,
+          sumber: "web",
+          status: "ditolak",
+          temuan: [
+            {
+              kolom: "kolom_angka",
+              aturan: "min",
+              tingkat: "tolak",
+              jumlah: 1,
+              contoh_baris: [9],
+              pesan: "Ada 1 angka di bawah batas minimal.",
+            },
+          ],
+        })
+        .select("id, dataset_id")
+        .single();
+      expect(periksaFileBaru.error).toBeNull();
+      expect(periksaFileBaru.data?.dataset_id).toBeNull();
 
       // 2. Akun B tidak bisa membaca proyek A atau dataset A
       const bacaProyekB = await klienB
@@ -141,6 +275,20 @@ test.describe("RLS Supabase dua akun", () => {
         .eq("proyek_id", idProyekA);
       expect(bacaDatasetB.error).toBeNull();
       expect(bacaDatasetB.data).toEqual([]);
+
+      const bacaKontrakB = await klienB
+        .from("kontrak")
+        .select("id, nama")
+        .eq("proyek_id", idProyekA);
+      expect(bacaKontrakB.error).toBeNull();
+      expect(bacaKontrakB.data).toEqual([]);
+
+      const bacaPemeriksaanB = await klienB
+        .from("pemeriksaan")
+        .select("id, status")
+        .eq("proyek_id", idProyekA);
+      expect(bacaPemeriksaanB.error).toBeNull();
+      expect(bacaPemeriksaanB.data).toEqual([]);
 
       // 3. Akun B tidak bisa mengubah nama proyek A
       const ubahProyekB = await klienB
@@ -188,6 +336,38 @@ test.describe("RLS Supabase dua akun", () => {
         isi: { kolom: [] },
       });
       expect(tempelKontrakB.error).not.toBeNull();
+
+      const tempelPemeriksaanB = await klienB.from("pemeriksaan").insert({
+        proyek_id: idProyekA,
+        kontrak_id: idKontrak2,
+        dataset_id: null,
+        sumber: "web",
+        status: "lolos",
+        temuan: [],
+      });
+      expect(tempelPemeriksaanB.error).not.toBeNull();
+
+      // Akun B tidak bisa mengubah atau menghapus kontrak & pemeriksaan milik Akun A
+      const ubahKontrakB = await klienB
+        .from("kontrak")
+        .update({ catatan: "Dibajak B" })
+        .eq("id", idKontrak2)
+        .select("id");
+      expect(ubahKontrakB.data ?? []).toEqual([]);
+
+      const hapusKontrakB = await klienB
+        .from("kontrak")
+        .delete()
+        .eq("id", idKontrak2)
+        .select("id");
+      expect(hapusKontrakB.data ?? []).toEqual([]);
+
+      const hapusPemeriksaanB = await klienB
+        .from("pemeriksaan")
+        .delete()
+        .eq("id", periksaDs.data!.id)
+        .select("id");
+      expect(hapusPemeriksaanB.data ?? []).toEqual([]);
 
       // 6. Akun A bisa mengubah nama proyek miliknya sendiri
       const namaBaru = `[UJI-RLS] Proyek A Diubah ${idProyekA.slice(0, 8)}`;

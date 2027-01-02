@@ -162,3 +162,51 @@ def test_notebook_benar_benar_jalan(df, tmp_path, monkeypatch):
         if s["cell_type"] == "code":
             exec("".join(s["source"]), ruang)
     assert (tmp_path / "model.joblib").exists()
+
+
+def _kontrak(**aturan):
+    kolom = [{"nama": "a", "tipe": "teks", "wajib": False, "tingkat": "tolak", **aturan}, {"nama": "b", "tipe": "teks"}]
+    return {"nama": "x", "versi": "1.0.0", "status": "aktif", "tabel": {}, "kolom": kolom}
+
+
+@pytest.mark.parametrize("isi, aturan", [
+    (b"a,b\n1,x\n2,x\n,x\n", {"nilai_sah": ["1", "2"]}),
+    (b"a,b\n100,x\n200,x\n,x\n", {"pola": r"\d{3}"}),
+    (b"a,b\n1,x\n0,x\n,x\n", {"tipe": "boolean"}),
+])
+def test_angka_dengan_sel_kosong_tetap_lolos(isi, aturan):
+    assert periksa_kontrak(baca_csv(isi), _kontrak(**aturan))["temuan"] == []
+
+
+def test_nilai_tak_hingga_ditolak():
+    h = periksa_kontrak(baca_csv(b"a,b\ninf,x\n1,x\n"), _kontrak(tipe="desimal"))
+    assert h["temuan"][0]["aturan"] == "tipe" and h["temuan"][0]["contoh_baris"] == [2]
+
+
+@pytest.mark.parametrize("isi, baris", [
+    (b"a,b\n1,x\n9,x\n", 3),
+    (b"a,b\n1,x\n\n9,x\n", 4),
+    (b"a,b\r\n1,x\r\n\r\n\r\n9,x\r\n\r\n", 5),
+    (b'a,b\n1,"x\ny"\n9,x\n', 3),
+])
+def test_nomor_baris_menghitung_baris_kosong(isi, baris):
+    h = periksa_kontrak(baca_csv(isi), _kontrak(nilai_sah=["1"]))
+    assert h["temuan"][0]["contoh_baris"] == [baris]
+
+
+def test_usulan_tidak_memuat_isi_kolom_pribadi():
+    k = usulkan_kontrak(baca_csv(b"no_hp,kota\n0811,Surabaya\n0812,Medan\n"), "x")
+    assert k["kolom"][0]["data_pribadi"] and "0811" not in json.dumps(k)
+    assert k["kolom"][1]["nilai_sah"] == ["Medan", "Surabaya"]
+
+
+@pytest.mark.parametrize("kolom, tabel, versi", [
+    ({"tingkat": "tolak"}, {"min_baris": 1}, "2.0.0"),
+    ({"data_pribadi": True}, {"min_baris": 1}, "1.1.0"),
+    ({}, {"min_baris": 100}, "2.0.0"),
+    ({}, {"min_baris": 0}, "1.1.0"),
+])
+def test_perubahan_tingkat_dan_tabel_menaikkan_versi(kolom, tabel, versi):
+    lama = {"versi": "1.0.0", "tabel": {"min_baris": 1}, "kolom": [{"nama": "a", "tipe": "teks", "tingkat": "peringatan"}]}
+    baru = {**lama, "tabel": tabel, "kolom": [{**lama["kolom"][0], **kolom}]}
+    assert bandingkan_kontrak(lama, baru)["versi_usulan"] == versi

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/KonteksAuth";
 import { EditorTabelManual } from "@/components/data/EditorTabelManual";
 import { adalahUuid } from "@/lib/auth/tujuan";
+import { ambilKolomDataPribadi } from "@/lib/kontrak/validasi";
 import { KlienMesin } from "@/lib/mesin/klien";
 import { BATAS_UKURAN_FILE_BYTE } from "@/lib/mesin/konstanta";
 import {
@@ -18,16 +19,27 @@ import {
 } from "@/lib/mesin/tipe";
 import {
   GalatPenyimpanan,
+  daftarKontrakLokal,
+  daftarPemeriksaanLokal,
   daftarVersi,
   hapusSemuaVersiProyek,
   hitungSha256,
+  hitungStatusKontrakVersi,
   perbaruiKoreksiTipe,
   simpanVersiBaru,
   tandaiDatasetCloudId,
   type AsalData,
+  type KontrakRekaman,
+  type PemeriksaanRekaman,
   type VersiDataset,
 } from "@/lib/penyimpanan/indexeddb";
 import { ambilKlienSupabase } from "@/lib/supabase/klien";
+import {
+  ambilDaftarKontrakCloud,
+  ambilRiwayatPemeriksaanCloud,
+  cloudKeKontrakRekaman,
+  cloudKePemeriksaanRekaman,
+} from "@/lib/supabase/kontrak";
 import {
   ambilDatasetProyekCloud,
   ambilProyekById,
@@ -126,7 +138,7 @@ export function HalamanDataKlien({
   const { pengguna, pemilikId, memuat: memuatAuth } = useAuth();
 
   const klienRef = useRef<KlienMesin | null>(null);
-  const versiMesinRef = useRef<string>("0.1.1");
+  const versiMesinRef = useRef<string>("0.1.3");
   const hashMesinRef = useRef<string>("");
   const generasiRef = useRef<number>(0);
   const inputFileRef = useRef<HTMLInputElement>(null);
@@ -143,6 +155,10 @@ export function HalamanDataKlien({
   const [datasetCloudTanpaLokal, setDatasetCloudTanpaLokal] = useState<
     DatasetCloud[]
   >([]);
+  const [kontrakProyek, setKontrakProyek] = useState<KontrakRekaman[]>([]);
+  const [riwayatPeriksa, setRiwayatPeriksa] = useState<PemeriksaanRekaman[]>(
+    [],
+  );
 
   const [daftar, setDaftar] = useState<VersiDataset[]>([]);
   const [versiAktifId, setVersiAktifId] = useState<string | null>(null);
@@ -162,6 +178,15 @@ export function HalamanDataKlien({
   const [konfirmasiHapus, setKonfirmasiHapus] = useState<boolean>(false);
 
   const versiAktif = daftar.find((item) => item.id === versiAktifId) ?? null;
+  const kontrakAktif =
+    kontrakProyek.find((k) => k.status === "aktif") ?? null;
+  const kontrakAcuanPribadi = kontrakAktif ?? kontrakProyek[0] ?? null;
+  const kolomPribadi = ambilKolomDataPribadi(kontrakAcuanPribadi?.isi ?? null);
+  const statusKontrakVersiAktif = hitungStatusKontrakVersi(
+    versiAktif,
+    kontrakAktif,
+    riwayatPeriksa,
+  );
 
   useEffect(() => {
     return () => {
@@ -573,6 +598,48 @@ export function HalamanDataKlien({
         }
         setGalatPenyimpanan("");
         setDaftar(semua);
+
+        // Muat kontrak dan riwayat untuk penyamaran kolom data pribadi & status kontrak versi aktif.
+        try {
+          if (adalahUuid(proyekId) && pengguna) {
+            const klienSupabase = ambilKlienSupabase();
+            if (klienSupabase) {
+              const [kc, pc] = await Promise.all([
+                ambilDaftarKontrakCloud(klienSupabase, proyekId),
+                ambilRiwayatPemeriksaanCloud(klienSupabase, proyekId),
+              ]);
+              if (aktif) {
+                const kList = kc.map((r) =>
+                  cloudKeKontrakRekaman(pemilikId, r),
+                );
+                const petaK = new Map(kList.map((k) => [k.id, k]));
+                const petaDs = new Map(
+                  daftarCloud.map((d) => [
+                    d.id,
+                    { nama: d.nama, sha256: d.sidik_sha256, baris: d.baris },
+                  ]),
+                );
+                setKontrakProyek(kList);
+                setRiwayatPeriksa(
+                  pc.map((r) =>
+                    cloudKePemeriksaanRekaman(pemilikId, r, petaK, petaDs),
+                  ),
+                );
+              }
+            }
+          } else {
+            const [kl, pl] = await Promise.all([
+              daftarKontrakLokal(pemilikId, proyekId),
+              daftarPemeriksaanLokal(pemilikId, proyekId),
+            ]);
+            if (aktif) {
+              setKontrakProyek(kl);
+              setRiwayatPeriksa(pl);
+            }
+          }
+        } catch {
+          // Tidak memblokir tampilan data jika pembacaan kontrak gagal.
+        }
 
         if (daftarCloud.length > 0) {
           const sidikLokal = new Set(semua.map((v) => v.sha256));
@@ -1393,6 +1460,25 @@ export function HalamanDataKlien({
                               : "Aktif"}
                           </div>
                         )}
+                        {aktif && statusKontrakVersiAktif && (
+                          <div
+                            data-testid="status-kontrak-pada-data"
+                            className={
+                              statusKontrakVersiAktif.usang
+                                ? "text-awas"
+                                : statusKontrakVersiAktif.status === "ditolak"
+                                  ? "text-buruk"
+                                  : statusKontrakVersiAktif.status ===
+                                      "peringatan"
+                                    ? "text-awas"
+                                    : "text-baik"
+                            }
+                          >
+                            {statusKontrakVersiAktif.usang
+                              ? "Status kontrak usang"
+                              : `Kontrak: ${statusKontrakVersiAktif.status}`}
+                          </div>
+                        )}
                       </div>
                     </button>
                   );
@@ -1527,6 +1613,17 @@ export function HalamanDataKlien({
                 </span>
               </div>
 
+              {kolomPribadi.size > 0 && (
+                <p
+                  data-testid="info-penyamaran-data"
+                  className="mt-0 mb-3 rounded-isi border border-garis bg-naik px-3 py-2 text-[12px] text-awas"
+                >
+                  Kolom data pribadi ({Array.from(kolomPribadi).join(", ")})
+                  disamarkan. Penyamaran hanya di tampilan; file asli di browser
+                  tidak berubah.
+                </p>
+              )}
+
               <div
                 tabIndex={0}
                 role="region"
@@ -1552,18 +1649,30 @@ export function HalamanDataKlien({
                         key={`aktif-${rIdx}`}
                         className="border-b border-garis last:border-0"
                       >
-                        {row.map((sel, cIdx) => (
-                          <td
-                            key={`aktif-${rIdx}-${cIdx}`}
-                            className="px-2 py-2 whitespace-pre-wrap text-teks"
-                          >
-                            {sel === null ? (
-                              <span className="text-awas">kosong</span>
-                            ) : (
-                              formatSel(sel)
-                            )}
-                          </td>
-                        ))}
+                        {row.map((sel, cIdx) => {
+                          const namaKolom = versiAktif.pratinjau.kolom[cIdx];
+                          const disamarkan =
+                            namaKolom && kolomPribadi.has(namaKolom);
+                          return (
+                            <td
+                              key={`aktif-${rIdx}-${cIdx}`}
+                              className="px-2 py-2 whitespace-pre-wrap text-teks"
+                            >
+                              {sel === null ? (
+                                <span className="text-awas">kosong</span>
+                              ) : disamarkan ? (
+                                <span
+                                  data-testid={`sel-samaran-${namaKolom}`}
+                                  className="text-redup"
+                                >
+                                  *** (disamarkan)
+                                </span>
+                              ) : (
+                                formatSel(sel)
+                              )}
+                            </td>
+                          );
+                        })}
                       </tr>
                     ))}
                   </tbody>

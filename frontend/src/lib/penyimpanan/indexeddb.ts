@@ -1,4 +1,14 @@
-import type { HasilProfil, PratinjauTabel, TipeKolom } from "@/lib/mesin/tipe";
+import {
+  sanitasiKontrakUntukSimpan,
+  sanitasiTemuanUntukSimpan,
+} from "@/lib/kontrak/validasi";
+import type {
+  HasilProfil,
+  KontrakData,
+  PratinjauTabel,
+  TemuanKontrak,
+  TipeKolom,
+} from "@/lib/mesin/tipe";
 
 export type AsalData = "unggah" | "manual" | "contoh";
 
@@ -21,6 +31,44 @@ export interface VersiDataset {
   profil: HasilProfil;
   pratinjau: PratinjauTabel;
   koreksiTipe: Partial<Record<string, TipeKolom>>;
+}
+
+export interface KontrakRekaman {
+  id: string;
+  pemilikId: string;
+  proyekId: string;
+  nama: string;
+  versi: string;
+  status: "draf" | "aktif" | "usang";
+  isi: KontrakData;
+  catatan: string;
+  dibuat: string;
+  kontrakIndukId?: string;
+}
+
+export interface PemeriksaanRekaman {
+  id: string;
+  pemilikId: string;
+  proyekId: string;
+  kontrakId: string;
+  kontrakNama: string;
+  kontrakVersi: string;
+  datasetId: string | null;
+  datasetSha256: string | null;
+  namaBerkas: string | null;
+  jumlahBaris: number;
+  kolomDiabaikan: string[];
+  sumber: "web" | "api";
+  status: "lolos" | "peringatan" | "ditolak";
+  temuan: TemuanKontrak[];
+  dibuat: string;
+}
+
+export interface StatusKontrakVersi {
+  status: "lolos" | "peringatan" | "ditolak";
+  usang: boolean;
+  alasanUsang?: string;
+  pemeriksaan: PemeriksaanRekaman;
 }
 
 export interface CheckpointMigrasi {
@@ -50,9 +98,11 @@ export class GalatPenyimpanan extends Error {
 }
 
 const NAMA_DB = "racikdata_lokal";
-const VERSI_DB = 2;
+const VERSI_DB = 3;
 const STORE_VERSI = "versi_dataset";
 const STORE_MIGRASI = "migrasi_coba";
+const STORE_KONTRAK = "kontrak_lokal";
+const STORE_PEMERIKSAAN = "pemeriksaan_lokal";
 
 function petakanGalatIdb(err: unknown): GalatPenyimpanan {
   if (err instanceof GalatPenyimpanan) {
@@ -105,6 +155,30 @@ function normalisasiRekaman(rekaman: VersiDataset): VersiDataset {
   };
 }
 
+function buatStoreDenganIndeksPemilikProyek(
+  db: IDBDatabase,
+  tx: IDBTransaction,
+  namaStore: string,
+): void {
+  if (!db.objectStoreNames.contains(namaStore)) {
+    const store = db.createObjectStore(namaStore, { keyPath: "id" });
+    store.createIndex("pemilikId", "pemilikId", { unique: false });
+    store.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
+      unique: false,
+    });
+    return;
+  }
+  const store = tx.objectStore(namaStore);
+  if (!store.indexNames.contains("pemilikId")) {
+    store.createIndex("pemilikId", "pemilikId", { unique: false });
+  }
+  if (!store.indexNames.contains("pemilik_proyek")) {
+    store.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
+      unique: false,
+    });
+  }
+}
+
 function bukaDatabase(): Promise<IDBDatabase> {
   if (
     typeof window === "undefined" ||
@@ -149,17 +223,17 @@ function bukaDatabase(): Promise<IDBDatabase> {
 
     permintaan.onupgradeneeded = () => {
       const db = permintaan.result;
-      let store: IDBObjectStore;
+      const tx = permintaan.transaction!;
 
       if (!db.objectStoreNames.contains(STORE_VERSI)) {
-        store = db.createObjectStore(STORE_VERSI, { keyPath: "id" });
+        const store = db.createObjectStore(STORE_VERSI, { keyPath: "id" });
         store.createIndex("proyekId", "proyekId", { unique: false });
         store.createIndex("pemilikId", "pemilikId", { unique: false });
         store.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
           unique: false,
         });
       } else {
-        store = permintaan.transaction!.objectStore(STORE_VERSI);
+        const store = tx.objectStore(STORE_VERSI);
         if (!store.indexNames.contains("proyekId")) {
           store.createIndex("proyekId", "proyekId", { unique: false });
         }
@@ -194,6 +268,9 @@ function bukaDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_MIGRASI)) {
         db.createObjectStore(STORE_MIGRASI, { keyPath: "id" });
       }
+
+      buatStoreDenganIndeksPemilikProyek(db, tx, STORE_KONTRAK);
+      buatStoreDenganIndeksPemilikProyek(db, tx, STORE_PEMERIKSAAN);
     };
 
     permintaan.onsuccess = () => {
@@ -448,6 +525,334 @@ export async function tandaiDatasetCloudId(
   }
 }
 
+// --- Kontrak lokal (mode coba & salinan akun) ---
+
+export async function daftarKontrakLokal(
+  pemilikId: string,
+  proyekId: string,
+): Promise<KontrakRekaman[]> {
+  const db = await bukaDatabase();
+  try {
+    return await new Promise<KontrakRekaman[]>((resolve, reject) => {
+      const tx = db.transaction(STORE_KONTRAK, "readonly");
+      const idx = tx.objectStore(STORE_KONTRAK).index("pemilik_proyek");
+      const req = idx.getAll(IDBKeyRange.only([pemilikId, proyekId]));
+
+      req.onsuccess = () => {
+        const hasil = (req.result as KontrakRekaman[]).sort((a, b) =>
+          b.dibuat.localeCompare(a.dibuat),
+        );
+        resolve(hasil);
+      };
+      req.onerror = () => reject(petakanGalatIdb(req.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function simpanDrafKontrakLokal(input: {
+  id?: string;
+  pemilikId: string;
+  proyekId: string;
+  nama: string;
+  versi: string;
+  isi: KontrakData;
+  catatan?: string;
+  kontrakIndukId?: string;
+}): Promise<KontrakRekaman> {
+  const db = await bukaDatabase();
+  const isiBersih = sanitasiKontrakUntukSimpan({
+    ...input.isi,
+    nama: input.nama.trim(),
+    versi: input.versi.trim(),
+    status: "draf",
+  });
+
+  try {
+    return await new Promise<KontrakRekaman>((resolve, reject) => {
+      const tx = db.transaction(STORE_KONTRAK, "readwrite");
+      const store = tx.objectStore(STORE_KONTRAK);
+      const idx = store.index("pemilik_proyek");
+      const reqSemua = idx.getAll(
+        IDBKeyRange.only([input.pemilikId, input.proyekId]),
+      );
+      let tersimpan: KontrakRekaman | null = null;
+
+      reqSemua.onsuccess = () => {
+        const semua = reqSemua.result as KontrakRekaman[];
+        const ada = input.id ? semua.find((k) => k.id === input.id) : undefined;
+        if (ada && ada.status !== "draf") {
+          reject(
+            new Error(
+              "Kontrak yang sudah aktif tidak bisa diubah. Buat versi baru.",
+            ),
+          );
+          return;
+        }
+
+        const kembar = semua.find(
+          (k) =>
+            k.id !== input.id &&
+            k.nama === isiBersih.nama &&
+            k.versi === isiBersih.versi,
+        );
+        if (kembar) {
+          reject(
+            new Error(
+              `Nomor versi ${isiBersih.versi} sudah ada untuk kontrak ${isiBersih.nama}.`,
+            ),
+          );
+          return;
+        }
+
+        tersimpan = {
+          id: input.id ?? crypto.randomUUID(),
+          pemilikId: input.pemilikId,
+          proyekId: input.proyekId,
+          nama: isiBersih.nama,
+          versi: isiBersih.versi,
+          status: "draf",
+          isi: isiBersih,
+          catatan: (input.catatan ?? "").trim().slice(0, 1000),
+          dibuat: ada?.dibuat ?? new Date().toISOString(),
+          kontrakIndukId: input.kontrakIndukId ?? ada?.kontrakIndukId,
+        };
+
+        const reqPut = store.put(tersimpan);
+        reqPut.onerror = () => reject(petakanGalatIdb(reqPut.error));
+      };
+
+      reqSemua.onerror = () => reject(petakanGalatIdb(reqSemua.error));
+      tx.oncomplete = () => {
+        if (tersimpan) {
+          resolve(tersimpan);
+        } else {
+          reject(
+            new GalatPenyimpanan(
+              "galat_penyimpanan",
+              "Gagal menyimpan draf kontrak.",
+            ),
+          );
+        }
+      };
+      tx.onerror = () => reject(petakanGalatIdb(tx.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function salinKontrakLangsungLokal(
+  rekaman: KontrakRekaman,
+): Promise<void> {
+  const db = await bukaDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_KONTRAK, "readwrite");
+      const req = tx.objectStore(STORE_KONTRAK).put({
+        ...rekaman,
+        isi: sanitasiKontrakUntukSimpan({
+          ...rekaman.isi,
+          status: rekaman.status,
+        }),
+      });
+      req.onerror = () => reject(petakanGalatIdb(req.error));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(petakanGalatIdb(tx.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function aktifkanKontrakLokal(
+  pemilikId: string,
+  proyekId: string,
+  kontrakId: string,
+): Promise<KontrakRekaman> {
+  const db = await bukaDatabase();
+  try {
+    return await new Promise<KontrakRekaman>((resolve, reject) => {
+      const tx = db.transaction(STORE_KONTRAK, "readwrite");
+      const store = tx.objectStore(STORE_KONTRAK);
+      const idx = store.index("pemilik_proyek");
+      const reqSemua = idx.getAll(IDBKeyRange.only([pemilikId, proyekId]));
+      let aktifBaru: KontrakRekaman | null = null;
+
+      reqSemua.onsuccess = () => {
+        const semua = reqSemua.result as KontrakRekaman[];
+        const target = semua.find(
+          (k) => k.id === kontrakId && k.status === "draf",
+        );
+        if (!target) {
+          reject(new Error("Draf kontrak tidak ditemukan."));
+          return;
+        }
+
+        for (const item of semua) {
+          if (item.nama === target.nama && item.status === "aktif") {
+            const usang: KontrakRekaman = {
+              ...item,
+              status: "usang",
+              isi: { ...item.isi, status: "usang" },
+            };
+            store.put(usang);
+          }
+        }
+
+        aktifBaru = {
+          ...target,
+          status: "aktif",
+          isi: sanitasiKontrakUntukSimpan({ ...target.isi, status: "aktif" }),
+        };
+        store.put(aktifBaru);
+      };
+
+      reqSemua.onerror = () => reject(petakanGalatIdb(reqSemua.error));
+      tx.oncomplete = () => {
+        if (aktifBaru) {
+          resolve(aktifBaru);
+        } else {
+          reject(
+            new GalatPenyimpanan(
+              "galat_penyimpanan",
+              "Gagal mengaktifkan kontrak di browser.",
+            ),
+          );
+        }
+      };
+      tx.onerror = () => reject(petakanGalatIdb(tx.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+// --- Riwayat pemeriksaan lokal (tanpa isi sel) ---
+
+export async function daftarPemeriksaanLokal(
+  pemilikId: string,
+  proyekId: string,
+): Promise<PemeriksaanRekaman[]> {
+  const db = await bukaDatabase();
+  try {
+    return await new Promise<PemeriksaanRekaman[]>((resolve, reject) => {
+      const tx = db.transaction(STORE_PEMERIKSAAN, "readonly");
+      const idx = tx.objectStore(STORE_PEMERIKSAAN).index("pemilik_proyek");
+      const req = idx.getAll(IDBKeyRange.only([pemilikId, proyekId]));
+
+      req.onsuccess = () => {
+        const hasil = (req.result as PemeriksaanRekaman[]).sort((a, b) =>
+          b.dibuat.localeCompare(a.dibuat),
+        );
+        resolve(hasil);
+      };
+      req.onerror = () => reject(petakanGalatIdb(req.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function simpanPemeriksaanLokal(
+  input: Omit<PemeriksaanRekaman, "id" | "dibuat"> & {
+    id?: string;
+    dibuat?: string;
+  },
+): Promise<PemeriksaanRekaman> {
+  const db = await bukaDatabase();
+  const rekaman: PemeriksaanRekaman = {
+    ...input,
+    id: input.id ?? crypto.randomUUID(),
+    dibuat: input.dibuat ?? new Date().toISOString(),
+    temuan: sanitasiTemuanUntukSimpan(input.temuan),
+    kolomDiabaikan: [...input.kolomDiabaikan],
+  };
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_PEMERIKSAAN, "readwrite");
+      const req = tx.objectStore(STORE_PEMERIKSAAN).put(rekaman);
+      req.onerror = () => reject(petakanGalatIdb(req.error));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(petakanGalatIdb(tx.error));
+      tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+    return rekaman;
+  } finally {
+    db.close();
+  }
+}
+
+export function hitungStatusKontrakVersi(
+  versi: VersiDataset | null,
+  kontrakAktif: KontrakRekaman | null,
+  riwayat: PemeriksaanRekaman[],
+): StatusKontrakVersi | null {
+  if (!versi || !kontrakAktif) {
+    return null;
+  }
+
+  const kandidatDatasetIds = new Set<string>([versi.id]);
+  if (versi.datasetCloudId) {
+    kandidatDatasetIds.add(versi.datasetCloudId);
+  }
+
+  // Hanya pemeriksaan untuk versi data (bukan "File baru" yang datasetId === null).
+  const untukVersiIni = riwayat
+    .filter(
+      (r) =>
+        r.datasetId !== null &&
+        kandidatDatasetIds.has(r.datasetId) &&
+        (r.datasetSha256 === null || r.datasetSha256 === versi.sha256),
+    )
+    .sort((a, b) => b.dibuat.localeCompare(a.dibuat));
+
+  const cocokKontrakAktif = untukVersiIni.find(
+    (r) => r.kontrakId === kontrakAktif.id,
+  );
+  if (cocokKontrakAktif) {
+    return {
+      status: cocokKontrakAktif.status,
+      usang: false,
+      pemeriksaan: cocokKontrakAktif,
+    };
+  }
+
+  if (untukVersiIni.length > 0) {
+    return {
+      status: untukVersiIni[0].status,
+      usang: true,
+      alasanUsang: `Kontrak aktif sudah berubah ke versi ${kontrakAktif.versi}. Periksa ulang data ini.`,
+      pemeriksaan: untukVersiIni[0],
+    };
+  }
+
+  // Jika pernah memeriksa versi data lama dengan kontrak aktif ini, tandai usang karena data berubah.
+  const untukKontrakAktifVersiLain = riwayat
+    .filter((r) => r.datasetId !== null && r.kontrakId === kontrakAktif.id)
+    .sort((a, b) => b.dibuat.localeCompare(a.dibuat));
+
+  if (untukKontrakAktifVersiLain.length > 0) {
+    return {
+      status: untukKontrakAktifVersiLain[0].status,
+      usang: true,
+      alasanUsang: "Data sudah berubah sejak pemeriksaan terakhir. Periksa ulang versi ini.",
+      pemeriksaan: untukKontrakAktifVersiLain[0],
+    };
+  }
+
+  return null;
+}
+
+// --- Hapus & checkpoint migrasi ---
+
 export async function hapusSemuaVersiProyek(
   pemilikId: string,
   proyekId: string,
@@ -455,20 +860,25 @@ export async function hapusSemuaVersiProyek(
   const db = await bukaDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_VERSI, "readwrite");
-      const store = tx.objectStore(STORE_VERSI);
-      const indeks = store.index("pemilik_proyek");
-      const reqKunci = indeks.getAllKeys(
-        IDBKeyRange.only([pemilikId, proyekId]),
+      const tx = db.transaction(
+        [STORE_VERSI, STORE_KONTRAK, STORE_PEMERIKSAAN],
+        "readwrite",
       );
 
-      reqKunci.onsuccess = () => {
-        for (const kunci of reqKunci.result) {
-          store.delete(kunci);
-        }
-      };
+      for (const namaStore of [STORE_VERSI, STORE_KONTRAK, STORE_PEMERIKSAAN]) {
+        const store = tx.objectStore(namaStore);
+        const indeks = store.index("pemilik_proyek");
+        const reqKunci = indeks.getAllKeys(
+          IDBKeyRange.only([pemilikId, proyekId]),
+        );
+        reqKunci.onsuccess = () => {
+          for (const kunci of reqKunci.result) {
+            store.delete(kunci);
+          }
+        };
+        reqKunci.onerror = () => reject(petakanGalatIdb(reqKunci.error));
+      }
 
-      reqKunci.onerror = () => reject(petakanGalatIdb(reqKunci.error));
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(petakanGalatIdb(tx.error));
       tx.onabort = () => reject(petakanGalatIdb(tx.error));
@@ -482,18 +892,23 @@ export async function hapusSemuaDataPemilik(pemilikId: string): Promise<void> {
   const db = await bukaDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_VERSI, "readwrite");
-      const store = tx.objectStore(STORE_VERSI);
-      const indeks = store.index("pemilikId");
-      const reqKunci = indeks.getAllKeys(IDBKeyRange.only(pemilikId));
+      const tx = db.transaction(
+        [STORE_VERSI, STORE_KONTRAK, STORE_PEMERIKSAAN],
+        "readwrite",
+      );
 
-      reqKunci.onsuccess = () => {
-        for (const kunci of reqKunci.result) {
-          store.delete(kunci);
-        }
-      };
+      for (const namaStore of [STORE_VERSI, STORE_KONTRAK, STORE_PEMERIKSAAN]) {
+        const store = tx.objectStore(namaStore);
+        const indeks = store.index("pemilikId");
+        const reqKunci = indeks.getAllKeys(IDBKeyRange.only(pemilikId));
+        reqKunci.onsuccess = () => {
+          for (const kunci of reqKunci.result) {
+            store.delete(kunci);
+          }
+        };
+        reqKunci.onerror = () => reject(petakanGalatIdb(reqKunci.error));
+      }
 
-      reqKunci.onerror = () => reject(petakanGalatIdb(reqKunci.error));
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(petakanGalatIdb(tx.error));
       tx.onabort = () => reject(petakanGalatIdb(tx.error));

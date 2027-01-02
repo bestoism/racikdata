@@ -290,11 +290,11 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
       "data_lama_010.csv",
     );
 
-    // 2. Tanam data lokal milik Akun A di IndexedDB v2
+    // 2. Tanam data lokal milik Akun A di IndexedDB v3
     await page.evaluate(
       async ({ userAId, pid }) => {
         await new Promise<void>((resolve, reject) => {
-          const req = indexedDB.open("racikdata_lokal", 2);
+          const req = indexedDB.open("racikdata_lokal");
           req.onsuccess = () => {
             const db = req.result;
             const tx = db.transaction("versi_dataset", "readwrite");
@@ -390,7 +390,7 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
     const sisa = await page.evaluate(async (userAId) => {
       return await new Promise<{ akunA: number; coba: number }>(
         (resolve, reject) => {
-          const req = indexedDB.open("racikdata_lokal", 2);
+          const req = indexedDB.open("racikdata_lokal");
           req.onsuccess = () => {
             const db = req.result;
             const tx = db.transaction("versi_dataset", "readonly");
@@ -431,9 +431,20 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
       }
     >();
     const datasetDb: Array<Record<string, unknown>> = [];
+    const kontrakDb: Array<Record<string, unknown>> = [];
+    const pemeriksaanDb: Array<Record<string, unknown>> = [];
     const payloadDatasetTerkirim: Array<Record<string, unknown>> = [];
+    const urutanStatusKontrakTerkirim: string[] = [];
+    const payloadKontrakTerkirim: Array<Record<string, unknown>> = [];
+    const payloadPemeriksaanTerkirim: Array<Record<string, unknown>> = [];
     let gagalkanDatasetPertama = true;
     let gagalkanHapusCloud = false;
+
+    const idKontrakUsang = "11111111-1111-4111-8111-aaaaaaaa0001";
+    const idKontrakAktif = "11111111-1111-4111-8111-aaaaaaaa0002";
+    const idKontrakDraf = "11111111-1111-4111-8111-aaaaaaaa0003";
+    const idPeriksaDataset = "22222222-2222-4222-8222-bbbbbbbb0001";
+    const idPeriksaFileBaru = "22222222-2222-4222-8222-bbbbbbbb0002";
 
     await page.route("**/auth/v1/**", async (route) => {
       const url = route.request().url();
@@ -582,6 +593,77 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
         }
       }
 
+      if (path.endsWith("/kontrak")) {
+        if (method === "GET") {
+          const pid =
+            url.searchParams.get("proyek_id")?.replace(/^eq\./, "") ?? "";
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(
+              kontrakDb.filter((k) => k.proyek_id === pid),
+            ),
+          });
+        }
+
+        if (method === "POST") {
+          const body = JSON.parse(req.postData() ?? "{}") as Record<
+            string,
+            unknown
+          >;
+          payloadKontrakTerkirim.push(body);
+          urutanStatusKontrakTerkirim.push(String(body.status ?? ""));
+          const sudah = kontrakDb.some((k) => k.id === body.id);
+          if (!sudah) {
+            kontrakDb.push({
+              user_id: USER_A.id,
+              dibuat: new Date().toISOString(),
+              ...body,
+            });
+          }
+          return route.fulfill({
+            status: 201,
+            contentType: "application/json",
+            body: JSON.stringify(body),
+          });
+        }
+      }
+
+      if (path.endsWith("/pemeriksaan")) {
+        if (method === "GET") {
+          const pid =
+            url.searchParams.get("proyek_id")?.replace(/^eq\./, "") ?? "";
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(
+              pemeriksaanDb.filter((p) => p.proyek_id === pid),
+            ),
+          });
+        }
+
+        if (method === "POST") {
+          const body = JSON.parse(req.postData() ?? "{}") as Record<
+            string,
+            unknown
+          >;
+          payloadPemeriksaanTerkirim.push(body);
+          const sudah = pemeriksaanDb.some((p) => p.id === body.id);
+          if (!sudah) {
+            pemeriksaanDb.push({
+              user_id: USER_A.id,
+              dibuat: new Date().toISOString(),
+              ...body,
+            });
+          }
+          return route.fulfill({
+            status: 201,
+            contentType: "application/json",
+            body: JSON.stringify(body),
+          });
+        }
+      }
+
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -589,97 +671,264 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
       });
     });
 
-    // Tanam 1 versi data mode coba dengan profil lengkap (ada min, maks, rata_rata, median, teratas, pratinjau, bytes)
+    // Tanam 1 versi data, 3 kontrak (draf, aktif, usang), dan 2 pemeriksaan di mode coba (IndexedDB v3)
     await page.goto("/");
     await tanamSesiKeStorageAktif(page, buatSesiPalsu(USER_A));
-    await page.evaluate(async () => {
-      await new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open("racikdata_lokal", 2);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains("versi_dataset")) {
-            const store = db.createObjectStore("versi_dataset", {
-              keyPath: "id",
+    await page.evaluate(
+      async ({
+        idUsang,
+        idAktif,
+        idDraf,
+        idPeriksaDs,
+        idPeriksaBaru,
+      }) => {
+        await new Promise<void>((resolve, reject) => {
+          const req = indexedDB.open("racikdata_lokal", 3);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("versi_dataset")) {
+              const store = db.createObjectStore("versi_dataset", {
+                keyPath: "id",
+              });
+              store.createIndex("proyekId", "proyekId", { unique: false });
+              store.createIndex("pemilikId", "pemilikId", { unique: false });
+              store.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
+                unique: false,
+              });
+            }
+            if (!db.objectStoreNames.contains("migrasi_coba")) {
+              db.createObjectStore("migrasi_coba", { keyPath: "id" });
+            }
+            if (!db.objectStoreNames.contains("kontrak_lokal")) {
+              const ks = db.createObjectStore("kontrak_lokal", {
+                keyPath: "id",
+              });
+              ks.createIndex("pemilikId", "pemilikId", { unique: false });
+              ks.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
+                unique: false,
+              });
+            }
+            if (!db.objectStoreNames.contains("pemeriksaan_lokal")) {
+              const ps = db.createObjectStore("pemeriksaan_lokal", {
+                keyPath: "id",
+              });
+              ps.createIndex("pemilikId", "pemilikId", { unique: false });
+              ps.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
+                unique: false,
+              });
+            }
+          };
+          req.onsuccess = () => {
+            const db = req.result;
+            const tx = db.transaction(
+              ["versi_dataset", "kontrak_lokal", "pemeriksaan_lokal"],
+              "readwrite",
+            );
+            tx.objectStore("versi_dataset").put({
+              id: "coba::awal::v1",
+              pemilikId: "coba",
+              proyekId: "awal",
+              nomor: 1,
+              namaFile: "pelanggan.csv",
+              desimal: ".",
+              asal: "contoh",
+              waktuDibuat: "2026-12-30T00:00:00.000Z",
+              sha256: "c".repeat(64),
+              versiMesin: "0.1.3",
+              hashMesin: "abc123def456",
+              bytes: new TextEncoder().encode(
+                "id_pelanggan,kota,biaya_ribu\nP00000,Bandung,203.7\n",
+              ).buffer,
+              profil: {
+                baris: 1,
+                jumlah_kolom: 3,
+                duplikat: 0,
+                kolom: [
+                  {
+                    nama: "id_pelanggan",
+                    tipe: "teks",
+                    kosong: 0,
+                    kosong_persen: 0,
+                    unik: 1,
+                    teratas: { P00000: 1 },
+                  },
+                  {
+                    nama: "kota",
+                    tipe: "kategori",
+                    kosong: 0,
+                    kosong_persen: 0,
+                    unik: 1,
+                    teratas: { Bandung: 1 },
+                  },
+                  {
+                    nama: "biaya_ribu",
+                    tipe: "desimal",
+                    kosong: 0,
+                    kosong_persen: 0,
+                    unik: 1,
+                    min: 203.7,
+                    maks: 203.7,
+                    rata_rata: 203.7,
+                    median: 203.7,
+                    pencilan: 0,
+                  },
+                ],
+              },
+              pratinjau: {
+                kolom: ["id_pelanggan", "kota", "biaya_ribu"],
+                baris: [["P00000", "Bandung", 203.7]],
+                total_baris: 1,
+              },
+              koreksiTipe: { kota: "teks" },
             });
-            store.createIndex("proyekId", "proyekId", { unique: false });
-            store.createIndex("pemilikId", "pemilikId", { unique: false });
-            store.createIndex("pemilik_proyek", ["pemilikId", "proyekId"], {
-              unique: false,
+
+            // Tanam kontrak dengan urutan acak (draf dulu, lalu aktif, lalu usang) untuk membuktikan migrasi mengurutkan usang -> aktif -> draf
+            const kontrakStore = tx.objectStore("kontrak_lokal");
+            kontrakStore.put({
+              id: idDraf,
+              pemilikId: "coba",
+              proyekId: "awal",
+              nama: "pelanggan",
+              versi: "3.0.0",
+              status: "draf",
+              catatan: "Draf lanjutan",
+              dibuat: "2026-12-30T03:00:00.000Z",
+              diubah: "2026-12-30T03:00:00.000Z",
+              isi: {
+                nama: "pelanggan",
+                versi: "3.0.0",
+                status: "draf",
+                tabel: { min_baris: 1 },
+                kolom: [
+                  {
+                    nama: "kota",
+                    tipe: "kategori",
+                    wajib: true,
+                    unik: false,
+                    data_pribadi: true,
+                    nilai_sah: ["Bandung"],
+                    tingkat: "tolak",
+                  },
+                ],
+              },
             });
-          }
-          if (!db.objectStoreNames.contains("migrasi_coba")) {
-            db.createObjectStore("migrasi_coba", { keyPath: "id" });
-          }
-        };
-        req.onsuccess = () => {
-          const db = req.result;
-          const tx = db.transaction("versi_dataset", "readwrite");
-          tx.objectStore("versi_dataset").put({
-            id: "coba::awal::v1",
-            pemilikId: "coba",
-            proyekId: "awal",
-            nomor: 1,
-            namaFile: "pelanggan.csv",
-            desimal: ".",
-            asal: "contoh",
-            waktuDibuat: "2026-12-30T00:00:00.000Z",
-            sha256: "c".repeat(64),
-            versiMesin: "0.1.1",
-            hashMesin: "abc123def456",
-            bytes: new TextEncoder().encode(
-              "id_pelanggan,kota,biaya_ribu\nP00000,Bandung,203.7\n",
-            ).buffer,
-            profil: {
-              baris: 1,
-              jumlah_kolom: 3,
-              duplikat: 0,
-              kolom: [
+            kontrakStore.put({
+              id: idAktif,
+              pemilikId: "coba",
+              proyekId: "awal",
+              nama: "pelanggan",
+              versi: "2.0.0",
+              status: "aktif",
+              catatan: "Versi aktif",
+              dibuat: "2026-12-30T02:00:00.000Z",
+              diubah: "2026-12-30T02:00:00.000Z",
+              isi: {
+                nama: "pelanggan",
+                versi: "2.0.0",
+                status: "aktif",
+                tabel: { min_baris: 1 },
+                kolom: [
+                  {
+                    nama: "kota",
+                    tipe: "kategori",
+                    wajib: true,
+                    unik: false,
+                    data_pribadi: false,
+                    tingkat: "tolak",
+                  },
+                ],
+              },
+            });
+            kontrakStore.put({
+              id: idUsang,
+              pemilikId: "coba",
+              proyekId: "awal",
+              nama: "pelanggan",
+              versi: "1.0.0",
+              status: "usang",
+              catatan: "Versi lama",
+              dibuat: "2026-12-30T01:00:00.000Z",
+              diubah: "2026-12-30T01:00:00.000Z",
+              isi: {
+                nama: "pelanggan",
+                versi: "1.0.0",
+                status: "usang",
+                tabel: { min_baris: 1 },
+                kolom: [
+                  {
+                    nama: "kota",
+                    tipe: "kategori",
+                    wajib: true,
+                    unik: false,
+                    data_pribadi: false,
+                    tingkat: "tolak",
+                  },
+                ],
+              },
+            });
+
+            const periksaStore = tx.objectStore("pemeriksaan_lokal");
+            periksaStore.put({
+              id: idPeriksaDs,
+              pemilikId: "coba",
+              proyekId: "awal",
+              kontrakId: idAktif,
+              kontrakNama: "pelanggan",
+              kontrakVersi: "2.0.0",
+              datasetId: "coba::awal::v1",
+              datasetSha256: "c".repeat(64),
+              namaBerkas: "pelanggan.csv",
+              jumlahBaris: 1,
+              kolomDiabaikan: [],
+              sumber: "web",
+              status: "lolos",
+              temuan: [],
+              dibuat: "2026-12-30T02:10:00.000Z",
+            });
+            periksaStore.put({
+              id: idPeriksaBaru,
+              pemilikId: "coba",
+              proyekId: "awal",
+              kontrakId: idAktif,
+              kontrakNama: "pelanggan",
+              kontrakVersi: "2.0.0",
+              datasetId: null,
+              datasetSha256: null,
+              namaBerkas: null,
+              jumlahBaris: 10,
+              kolomDiabaikan: ["berhenti"],
+              sumber: "web",
+              status: "ditolak",
+              temuan: [
                 {
-                  nama: "id_pelanggan",
-                  tipe: "teks",
-                  kosong: 0,
-                  kosong_persen: 0,
-                  unik: 1,
-                  teratas: { P00000: 1 },
-                },
-                {
-                  nama: "kota",
-                  tipe: "kategori",
-                  kosong: 0,
-                  kosong_persen: 0,
-                  unik: 1,
-                  teratas: { Bandung: 1 },
-                },
-                {
-                  nama: "biaya_ribu",
-                  tipe: "desimal",
-                  kosong: 0,
-                  kosong_persen: 0,
-                  unik: 1,
-                  min: 203.7,
-                  maks: 203.7,
-                  rata_rata: 203.7,
-                  median: 203.7,
-                  pencilan: 0,
+                  kolom: "kota",
+                  aturan: "nilai_sah",
+                  tingkat: "tolak",
+                  jumlah: 1,
+                  contoh_baris: [5],
+                  pesan: "Ada 1 nilai tidak dikenal.",
                 },
               ],
-            },
-            pratinjau: {
-              kolom: ["id_pelanggan", "kota", "biaya_ribu"],
-              baris: [["P00000", "Bandung", 203.7]],
-              total_baris: 1,
-            },
-            koreksiTipe: { kota: "teks" },
-          });
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
+              dibuat: "2026-12-30T02:20:00.000Z",
+            });
+
+            tx.oncomplete = () => {
+              db.close();
+              resolve();
+            };
+            tx.onerror = () => reject(tx.error);
           };
-          tx.onerror = () => reject(tx.error);
-        };
-        req.onerror = () => reject(req.error);
-      });
-    });
+          req.onerror = () => reject(req.error);
+        });
+      },
+      {
+        idUsang: idKontrakUsang,
+        idAktif: idKontrakAktif,
+        idDraf: idKontrakDraf,
+        idPeriksaDs: idPeriksaDataset,
+        idPeriksaBaru: idPeriksaFileBaru,
+      },
+    );
 
     await page.goto("/proyek");
     await expect(page.getByTestId("kartu-migrasi-coba")).toBeVisible();
@@ -743,8 +992,32 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
       "koreksi_tipe",
       "versi_mesin",
     ]);
-    expect(profilTerkirim.versi_mesin).toBe("0.1.1");
+    expect(profilTerkirim.versi_mesin).toBe("0.1.3");
     expect(profilTerkirim.hash_mesin).toBe("abc123def456");
+
+    // Pastikan kontrak ikut dipindahkan dengan urutan usang -> aktif -> draf, UUID sama, dan data pribadi tanpa nilai_sah
+    expect(urutanStatusKontrakTerkirim).toEqual(["usang", "aktif", "draf"]);
+    expect(kontrakDb.map((k) => k.id)).toEqual([
+      idKontrakUsang,
+      idKontrakAktif,
+      idKontrakDraf,
+    ]);
+    const payloadDraf = payloadKontrakTerkirim.find(
+      (k) => k.id === idKontrakDraf,
+    );
+    expect(JSON.stringify(payloadDraf)).not.toContain("Bandung");
+    expect(JSON.stringify(payloadDraf)).not.toContain("nilai_sah");
+
+    // Pastikan riwayat pemeriksaan ikut dipindahkan (1 terhubung dataset, 1 File baru dataset_id null)
+    expect(pemeriksaanDb.length).toBe(2);
+    const periksaBaruCloud = payloadPemeriksaanTerkirim.find(
+      (p) => p.id === idPeriksaFileBaru,
+    );
+    expect(periksaBaruCloud?.dataset_id).toBeNull();
+    const periksaDsCloud = payloadPemeriksaanTerkirim.find(
+      (p) => p.id === idPeriksaDataset,
+    );
+    expect(typeof periksaDsCloud?.dataset_id).toBe("string");
 
     const kunciKolomDiizinkan = new Set([
       "nama",
@@ -799,17 +1072,30 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
     const sisaLokalProyek = await page.evaluate(
       async ({ uid, pid }) => {
         return await new Promise<number>((resolve, reject) => {
-          const req = indexedDB.open("racikdata_lokal", 2);
+          const req = indexedDB.open("racikdata_lokal");
           req.onsuccess = () => {
             const db = req.result;
-            const tx = db.transaction("versi_dataset", "readonly");
-            const idx = tx.objectStore("versi_dataset").index("pemilik_proyek");
-            const get = idx.getAll(IDBKeyRange.only([uid, pid]));
-            get.onsuccess = () => {
+            const tx = db.transaction(
+              ["versi_dataset", "kontrak_lokal", "pemeriksaan_lokal"],
+              "readonly",
+            );
+            const r1 = tx
+              .objectStore("versi_dataset")
+              .index("pemilik_proyek")
+              .getAll(IDBKeyRange.only([uid, pid]));
+            const r2 = tx
+              .objectStore("kontrak_lokal")
+              .index("pemilik_proyek")
+              .getAll(IDBKeyRange.only([uid, pid]));
+            const r3 = tx
+              .objectStore("pemeriksaan_lokal")
+              .index("pemilik_proyek")
+              .getAll(IDBKeyRange.only([uid, pid]));
+            tx.oncomplete = () => {
               db.close();
-              resolve(get.result.length);
+              resolve(r1.result.length + r2.result.length + r3.result.length);
             };
-            get.onerror = () => reject(get.error);
+            tx.onerror = () => reject(tx.error);
           };
           req.onerror = () => reject(req.error);
         });

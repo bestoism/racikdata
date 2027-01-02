@@ -54,6 +54,7 @@ interface BundelMesin {
 const JEMBATAN_PYTHON = `
 import io
 import json
+import re
 import sys
 import joblib
 import pandas as pd
@@ -63,7 +64,7 @@ import pyodide
 import racik_mesin
 from racik_mesin.data import DataTidakSah, baca_csv, profil
 from racik_mesin.ekspor import csv_aman, notebook
-from racik_mesin.kontrak import ke_odcs, periksa_kontrak, usulkan_kontrak
+from racik_mesin.kontrak import bandingkan_kontrak, ke_odcs, periksa_kontrak, usulkan_kontrak
 from racik_mesin.model import cek_kebocoran, latih, prediksi
 
 _STATE = {
@@ -163,22 +164,57 @@ def _usulkan_kontrak(nama):
         return _galat("galat_mesin", "Gagal mengusulkan kontrak data.")
 
 
-def _periksa_kontrak(kontrak_json, isi_bytes=None, desimal="."):
+def _periksa_kontrak(kontrak_json, isi_bytes=None, desimal=".", abaikan_json="[]"):
     try:
         kontrak = json.loads(kontrak_json)
+        abaikan = [str(c) for c in json.loads(abaikan_json or "[]")]
+        if abaikan:
+            himpunan = set(abaikan)
+            kontrak = {
+                **kontrak,
+                "kolom": [k for k in kontrak.get("kolom", []) if k.get("nama") not in himpunan],
+            }
         if isi_bytes is not None:
             df_target = baca_csv(bytes(isi_bytes), desimal=desimal)
             hasil = periksa_kontrak(df_target, kontrak)
+            jumlah_baris = int(len(df_target))
         else:
             if _STATE["df"] is None:
                 return _galat("data_belum_dibaca", "Belum ada data yang dibaca.")
             hasil = periksa_kontrak(_STATE["df"], kontrak)
+            jumlah_baris = int(len(_STATE["df"]))
             _STATE["status_kontrak"] = hasil["status"]
+        hasil["jumlah_baris"] = jumlah_baris
+        hasil["kolom_diabaikan"] = abaikan
         return _ok(hasil)
     except DataTidakSah as err:
         return _galat("data_tidak_sah", str(err))
     except Exception:
         return _galat("galat_mesin", "Gagal memeriksa kontrak data.")
+
+
+def _bandingkan_kontrak(lama_json, baru_json):
+    try:
+        lama = json.loads(lama_json)
+        baru = json.loads(baru_json)
+        return _ok(bandingkan_kontrak(lama, baru))
+    except DataTidakSah as err:
+        return _galat("data_tidak_sah", str(err))
+    except Exception:
+        return _galat("galat_mesin", "Gagal membandingkan versi kontrak.")
+
+
+def _validasi_pola(pola):
+    teks = str(pola or "")
+    if len(teks) > 200:
+        return _ok({"sah": False, "pesan": "Pola maksimal 200 karakter."})
+    if not teks:
+        return _ok({"sah": True})
+    try:
+        re.compile(teks)
+        return _ok({"sah": True})
+    except re.error as err:
+        return _ok({"sah": False, "pesan": f"Pola Python tidak sah: {err}"})
 
 
 def _cek_kebocoran(target, tugas):
@@ -528,6 +564,7 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
         kontrak: KontrakData;
         buffer?: ArrayBuffer;
         desimal?: "." | ",";
+        abaikanKolom?: string[];
       };
       if (
         payload.buffer &&
@@ -541,14 +578,19 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
         return;
       }
       py.globals.set("_rd_kontrak", JSON.stringify(payload.kontrak));
-      py.globals.set(
-        "_rd_bytes",
-        payload.buffer ? new Uint8Array(payload.buffer) : null,
-      );
+      if (payload.buffer) {
+        py.globals.set("_rd_bytes", new Uint8Array(payload.buffer));
+      }
       py.globals.set("_rd_desimal", payload.desimal ?? ".");
+      py.globals.set(
+        "_rd_abaikan",
+        JSON.stringify(payload.abaikanKolom ?? []),
+      );
       try {
         const raw = await py.runPythonAsync(
-          "_periksa_kontrak(_rd_kontrak, _rd_bytes, _rd_desimal)",
+          payload.buffer
+            ? "_periksa_kontrak(_rd_kontrak, _rd_bytes, _rd_desimal, _rd_abaikan)"
+            : "_periksa_kontrak(_rd_kontrak, None, _rd_desimal, _rd_abaikan)",
         );
         const res = bacaBalasanPython(raw);
         if (!res.ok) {
@@ -558,8 +600,49 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
         kirimHasil(id, res.data);
       } finally {
         py.globals.delete("_rd_kontrak");
-        py.globals.delete("_rd_bytes");
+        if (payload.buffer) {
+          py.globals.delete("_rd_bytes");
+        }
         py.globals.delete("_rd_desimal");
+        py.globals.delete("_rd_abaikan");
+      }
+      return;
+    }
+
+    if (aksi === "bandingkanKontrak") {
+      const payload = isi as { lama: KontrakData; baru: KontrakData };
+      py.globals.set("_rd_lama", JSON.stringify(payload.lama));
+      py.globals.set("_rd_baru", JSON.stringify(payload.baru));
+      try {
+        const raw = await py.runPythonAsync(
+          "_bandingkan_kontrak(_rd_lama, _rd_baru)",
+        );
+        const res = bacaBalasanPython(raw);
+        if (!res.ok) {
+          kirimGalat(id, res.kode, res.pesan);
+          return;
+        }
+        kirimHasil(id, res.data);
+      } finally {
+        py.globals.delete("_rd_lama");
+        py.globals.delete("_rd_baru");
+      }
+      return;
+    }
+
+    if (aksi === "validasiPola") {
+      const payload = isi as { pola: string };
+      py.globals.set("_rd_pola", payload?.pola ?? "");
+      try {
+        const raw = await py.runPythonAsync("_validasi_pola(_rd_pola)");
+        const res = bacaBalasanPython(raw);
+        if (!res.ok) {
+          kirimGalat(id, res.kode, res.pesan);
+          return;
+        }
+        kirimHasil(id, res.data);
+      } finally {
+        py.globals.delete("_rd_pola");
       }
       return;
     }
@@ -633,12 +716,15 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
         kontrak: payload.kontrak,
       };
       py.globals.set("_rd_opsi", JSON.stringify(opsiTanpaBuffer));
-      py.globals.set(
-        "_rd_bytes",
-        payload.buffer ? new Uint8Array(payload.buffer) : null,
-      );
+      if (payload.buffer) {
+        py.globals.set("_rd_bytes", new Uint8Array(payload.buffer));
+      }
       try {
-        const raw = await py.runPythonAsync("_prediksi(_rd_opsi, _rd_bytes)");
+        const raw = await py.runPythonAsync(
+          payload.buffer
+            ? "_prediksi(_rd_opsi, _rd_bytes)"
+            : "_prediksi(_rd_opsi, None)",
+        );
         const res = bacaBalasanPython(raw);
         if (!res.ok) {
           kirimGalat(id, res.kode, res.pesan);
@@ -647,7 +733,9 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
         kirimHasil(id, res.data);
       } finally {
         py.globals.delete("_rd_opsi");
-        py.globals.delete("_rd_bytes");
+        if (payload.buffer) {
+          py.globals.delete("_rd_bytes");
+        }
       }
       return;
     }

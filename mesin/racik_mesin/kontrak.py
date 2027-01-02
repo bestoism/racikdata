@@ -4,9 +4,10 @@ from __future__ import annotations
 import re
 import warnings
 
+import numpy as np
 import pandas as pd
 
-from .data import DataTidakSah, tebak_tipe
+from .data import DataTidakSah, nomor_baris, tebak_tipe
 
 POLA_PRIBADI = re.compile(r"(^|_|\s)(nama|name|email|e-mail|telp|telepon|hp|phone|nik|ktp|npwp|alamat|address)(_|\s|$)", re.I)
 VERSI_ODCS = "v3.1.0"
@@ -20,37 +21,48 @@ def usulkan_kontrak(df: pd.DataFrame, nama: str) -> dict:
         a = {"nama": c, "tipe": tipe, "wajib": bool(s.notna().all()),
              "unik": bool(s.is_unique and s.notna().all() and tipe in ("teks", "bilangan_bulat")),
              "data_pribadi": bool(POLA_PRIBADI.search(c)), "tingkat": "tolak"}
-        if tipe == "kategori":
-            a["nilai_sah"] = sorted(s.dropna().astype(str).unique().tolist())
+        # Kontrak bisa tersimpan di cloud, jadi isi kolom pribadi tidak boleh menjadi daftar nilai.
+        if tipe == "kategori" and not a["data_pribadi"]:
+            a["nilai_sah"] = sorted(_sebagai_teks(s).dropna().unique().tolist())
         if tipe in ("bilangan_bulat", "desimal") and s.notna().any() and s.min() >= 0:
             a["min"] = 0
         kolom.append(a)
     return {"nama": nama, "versi": "1.0.0", "status": "draf", "tabel": {"min_baris": 1}, "kolom": kolom}
 
 
+def _sebagai_teks(s: pd.Series) -> pd.Series:
+    """Kolom bulat yang punya sel kosong terbaca 1.0 oleh pandas. Kembalikan menjadi 1."""
+    if pd.api.types.is_float_dtype(s):
+        isi = s.dropna()
+        if np.isfinite(isi).all() and (isi % 1 == 0).all():
+            return s.map(lambda v: str(int(v)), na_action="ignore")
+    return s.map(str, na_action="ignore")
+
+
 def _salah_tipe(s: pd.Series, tipe: str) -> pd.Series:
     isi = s.notna()
     if tipe in ("bilangan_bulat", "desimal"):
         angka = pd.to_numeric(s, errors="coerce")
-        salah = isi & angka.isna()
+        salah = isi & ~np.isfinite(angka)
         return salah | (isi & angka.notna() & (angka % 1 != 0)) if tipe == "bilangan_bulat" else salah
     if tipe == "tanggal":
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             return isi & pd.to_datetime(s, errors="coerce").isna()
     if tipe == "boolean":
-        return isi & ~s.astype(str).str.lower().isin(["true", "false", "0", "1", "ya", "tidak"])
+        return isi & ~_sebagai_teks(s).astype(str).str.lower().isin(["true", "false", "0", "1", "ya", "tidak"])
     return pd.Series(False, index=s.index)
 
 
 def periksa_kontrak(df: pd.DataFrame, kontrak: dict) -> dict:
     """Mengembalikan status dan daftar pelanggaran. Nomor baris mengikuti file CSV (judul = baris 1)."""
     temuan: list[dict] = []
+    nomor = nomor_baris(df)
 
     def catat(kolom, aturan, salah, tingkat, pesan):
         n = int(salah.sum()) if isinstance(salah, pd.Series) else int(salah)
         if n:
-            contoh = [int(i) + 2 for i in range(len(df)) if salah.iloc[i]][:5] if isinstance(salah, pd.Series) else []
+            contoh = [nomor[i] for i in np.flatnonzero(salah.to_numpy(dtype=bool))[:5]] if isinstance(salah, pd.Series) else []
             temuan.append({"kolom": kolom, "aturan": aturan, "jumlah": n, "contoh_baris": contoh,
                            "tingkat": tingkat, "pesan": pesan})
 
@@ -77,10 +89,10 @@ def periksa_kontrak(df: pd.DataFrame, kontrak: dict) -> dict:
             if k.get("maks") is not None:
                 catat(c, "maks", angka > k["maks"], t, f"{c} maksimal {k['maks']}.")
         if k.get("nilai_sah"):
-            catat(c, "nilai_sah", s.notna() & ~s.astype(str).isin(k["nilai_sah"]), t, f"{c} berisi nilai di luar daftar.")
+            catat(c, "nilai_sah", s.notna() & ~_sebagai_teks(s).isin([str(v) for v in k["nilai_sah"]]), t, f"{c} berisi nilai di luar daftar.")
         if k.get("pola"):
             try:
-                cocok = s.astype(str).str.fullmatch(k["pola"])
+                cocok = _sebagai_teks(s).astype(str).str.fullmatch(k["pola"])
             except re.error as e:
                 raise DataTidakSah(f"Pola untuk {c} tidak sah: {e}") from e
             catat(c, "pola", s.notna() & ~cocok.fillna(False).astype(bool), t, f"{c} tidak sesuai pola.")
@@ -115,6 +127,14 @@ def bandingkan_kontrak(lama: dict, baru: dict) -> dict:
             (rusak if ketat else aman).append(f"Daftar nilai {n} berubah")
         if p.get("pola") != q.get("pola"):
             (rusak if q.get("pola") else aman).append(f"Pola {n} berubah")
+        x, y = p.get("tingkat", "tolak"), q.get("tingkat", "tolak")
+        if x != y:
+            (rusak if y == "tolak" else aman).append(f"Tingkat {n} berubah dari {x} ke {y}")
+        if bool(p.get("data_pribadi")) != bool(q.get("data_pribadi")):
+            aman.append(f"Tanda data pribadi pada {n} berubah")
+    x, y = (k.get("tabel", {}).get("min_baris", 0) for k in (lama, baru))
+    if x != y:
+        (rusak if y > x else aman).append(f"Minimal baris berubah dari {x} ke {y}")
     mayor, minor, patch = (int(v) for v in lama["versi"].split("."))
     versi = f"{mayor + 1}.0.0" if rusak else f"{mayor}.{minor + 1}.0" if aman else f"{mayor}.{minor}.{patch}"
     return {"merusak": sorted(rusak), "aman": sorted(aman), "versi_usulan": versi}

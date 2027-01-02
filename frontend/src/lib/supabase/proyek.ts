@@ -1,15 +1,27 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  sanitasiKontrakUntukSimpan,
+  sanitasiTemuanUntukSimpan,
+} from "@/lib/kontrak/validasi";
+import {
   GalatPenyimpanan,
   PEMILIK_COBA,
   ambilCheckpointMigrasi,
+  daftarKontrakLokal,
+  daftarPemeriksaanLokal,
   daftarVersi,
   hapusCheckpointMigrasi,
   hapusSemuaVersiProyek,
+  salinKontrakLangsungLokal,
   simpanCheckpointMigrasi,
+  simpanPemeriksaanLokal,
   simpanVersiBaru,
   type VersiDataset,
 } from "@/lib/penyimpanan/indexeddb";
+import {
+  ambilDaftarKontrakCloud,
+  ambilRiwayatPemeriksaanCloud,
+} from "@/lib/supabase/kontrak";
 import {
   buatPayloadDatasetMetadata,
   buatProfilCloudAman,
@@ -286,6 +298,7 @@ export async function pindahkanModeCobaKeAkun(
   // 3. Sinkronkan setiap versi metadata dan salin byte lokal ke ruang pemilik akun.
   const sudahDiCloud = await ambilDatasetProyekCloud(klien, proyek.id);
   const sudahDiLokalAkun = await daftarVersi(userId, proyek.id);
+  const petaDatasetLokalKeCloud = new Map<string, string>();
 
   let indukCloudId: string | null = null;
   for (const v of versiCoba) {
@@ -311,6 +324,7 @@ export async function pindahkanModeCobaKeAkun(
     }
 
     indukCloudId = catatanCloud.id;
+    petaDatasetLokalKeCloud.set(v.id, catatanCloud.id);
 
     const sudahAdaLokal = sudahDiLokalAkun.some(
       (l) =>
@@ -339,7 +353,106 @@ export async function pindahkanModeCobaKeAkun(
     }
   }
 
-  // 4. Hanya setelah seluruh langkah berhasil: bersihkan checkpoint dan salinan di ruang coba.
+  // 4. Pindahkan kontrak mode coba langsung dengan status akhirnya (urutan: usang, aktif, lalu draf) dan UUID sama.
+  const kontrakCoba = await daftarKontrakLokal(PEMILIK_COBA, input.sumberProyekId);
+  if (kontrakCoba.length > 0) {
+    const urutanStatus: Record<"usang" | "aktif" | "draf", number> = {
+      usang: 0,
+      aktif: 1,
+      draf: 2,
+    };
+    const terurut = [...kontrakCoba].sort(
+      (a, b) =>
+        urutanStatus[a.status] - urutanStatus[b.status] ||
+        a.dibuat.localeCompare(b.dibuat),
+    );
+    const kontrakSudahCloud = await ambilDaftarKontrakCloud(klien, proyek.id);
+    const idSudahCloud = new Set(kontrakSudahCloud.map((k) => k.id));
+
+    for (const k of terurut) {
+      const isiBersih = sanitasiKontrakUntukSimpan({
+        ...k.isi,
+        nama: k.nama,
+        versi: k.versi,
+        status: k.status,
+      });
+      if (!idSudahCloud.has(k.id)) {
+        const { error: errKontrak } = await klien.from("kontrak").upsert(
+          {
+            id: k.id,
+            proyek_id: proyek.id,
+            nama: k.nama,
+            versi: k.versi,
+            status: k.status,
+            isi: isiBersih,
+            catatan: k.catatan ?? "",
+          },
+          { onConflict: "id", ignoreDuplicates: true },
+        );
+        if (errKontrak) {
+          throw new Error(
+            "Gagal memindahkan kontrak ke server. Data mode coba di browser ini tetap aman dan bisa dicoba ulang.",
+          );
+        }
+      }
+
+      await salinKontrakLangsungLokal({
+        ...k,
+        pemilikId: userId,
+        proyekId: proyek.id,
+        isi: isiBersih,
+      });
+    }
+  }
+
+  // 5. Pindahkan riwayat pemeriksaan (tanpa isi sel, dataset_id null untuk File baru) dengan UUID sama.
+  const pemeriksaanCoba = await daftarPemeriksaanLokal(
+    PEMILIK_COBA,
+    input.sumberProyekId,
+  );
+  if (pemeriksaanCoba.length > 0) {
+    const pemeriksaanSudahCloud = await ambilRiwayatPemeriksaanCloud(
+      klien,
+      proyek.id,
+    );
+    const idPemeriksaanCloud = new Set(pemeriksaanSudahCloud.map((p) => p.id));
+
+    for (const p of pemeriksaanCoba) {
+      const datasetCloudId =
+        p.datasetId !== null
+          ? (petaDatasetLokalKeCloud.get(p.datasetId) ?? null)
+          : null;
+
+      if (!idPemeriksaanCloud.has(p.id)) {
+        const { error: errPeriksa } = await klien.from("pemeriksaan").upsert(
+          {
+            id: p.id,
+            proyek_id: proyek.id,
+            kontrak_id: p.kontrakId,
+            dataset_id: datasetCloudId,
+            sumber: p.sumber,
+            status: p.status,
+            temuan: sanitasiTemuanUntukSimpan(p.temuan),
+          },
+          { onConflict: "id", ignoreDuplicates: true },
+        );
+        if (errPeriksa) {
+          throw new Error(
+            "Gagal memindahkan riwayat pemeriksaan ke server. Data mode coba tetap aman dan bisa dicoba ulang.",
+          );
+        }
+      }
+
+      await simpanPemeriksaanLokal({
+        ...p,
+        pemilikId: userId,
+        proyekId: proyek.id,
+        datasetId: datasetCloudId,
+      });
+    }
+  }
+
+  // 6. Hanya setelah seluruh langkah berhasil: bersihkan checkpoint dan salinan di ruang coba.
   await hapusCheckpointMigrasi(userId, input.sumberProyekId);
   await hapusSemuaVersiProyek(PEMILIK_COBA, input.sumberProyekId);
 

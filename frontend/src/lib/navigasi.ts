@@ -1,4 +1,5 @@
 export type KunciIkon =
+  | "daftar"
   | "beranda"
   | "data"
   | "kontrak"
@@ -25,6 +26,7 @@ export interface KelompokMenu {
 }
 
 export const JALUR_IKON: Record<KunciIkon, string> = {
+  daftar: "M2 3h12M2 8h12M2 13h12",
   beranda: "M2 8l6-6 6 6v6H2z",
   data: "M2 3h12v10H2zM2 7h12M6 3v10",
   kontrak: "M4 1h6l3 3v11H4zM6 8l2 2 3-4",
@@ -51,6 +53,7 @@ export function buatKelompokMenu(idProyek: string): KelompokMenu[] {
     {
       judul: "Proyek",
       item: [
+        { label: "Daftar proyek", href: "/proyek", ikon: "daftar" },
         { label: "Beranda", href: dasar, ikon: "beranda" },
         { label: "Data", href: `${dasar}/data`, ikon: "data" },
         { label: "Kontrak data", href: `${dasar}/kontrak`, ikon: "kontrak" },

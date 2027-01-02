@@ -22,7 +22,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.svm import SVC, SVR
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
-from .data import DataTidakSah, tebak_tipe
+from .data import DataTidakSah, nomor_baris, tebak_tipe
 
 ACAK = 42
 KLASIFIKASI = {
@@ -182,7 +182,9 @@ def prediksi(pipa: Pipeline, fitur: list[str], df: pd.DataFrame) -> pd.DataFrame
 
 def periksa_label(df: pd.DataFrame, target: str, buang: list[str] | None = None) -> list[dict]:
     """Confident Learning sederhana: baris yang yakin milik kelas lain. Perlu ditinjau manusia."""
-    d = df[df[target].notna()]
+    posisi = np.flatnonzero(df[target].notna().to_numpy())
+    nomor = nomor_baris(df)
+    d = df.iloc[posisi]
     y = d[target].astype(str)
     if y.nunique() < 2 or y.value_counts().min() < 5:
         raise DataTidakSah("Butuh minimal dua kelas dengan masing-masing 5 baris.")
@@ -197,7 +199,7 @@ def periksa_label(df: pd.DataFrame, target: str, buang: list[str] | None = None)
     curiga = np.where((layak.max(1) > 0) & (tebak != yi))[0]
     selisih = P[curiga, tebak[curiga]] - P[curiga, yi[curiga]]
     urut = curiga[np.argsort(-selisih)]
-    return [{"baris": int(d.index[i]) + 2, "label": str(kelas[yi[i]]), "saran": str(kelas[tebak[i]]), "keyakinan": round(float(P[i, tebak[i]]), 3)} for i in urut]
+    return [{"baris": nomor[posisi[i]], "label": str(kelas[yi[i]]), "saran": str(kelas[tebak[i]]), "keyakinan": round(float(P[i, tebak[i]]), 3)} for i in urut]
 
 
 def klaster(df: pd.DataFrame, fitur: list[str], algoritma: str = "kmeans", k: int = 3, eps: float = 0.5, min_sampel: int = 5) -> dict:

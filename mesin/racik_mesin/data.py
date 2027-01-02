@@ -16,6 +16,19 @@ class DataTidakSah(ValueError):
     """Kesalahan yang pesannya aman ditampilkan ke pengguna."""
 
 
+def _nomor_catatan(teks: str, pemisah: str) -> list[int]:
+    """Nomor catatan di file untuk tiap baris data. Judul = 1, baris kosong ikut dihitung."""
+    isi = [i for i, r in enumerate(csv.reader(io.StringIO(teks, newline=""), delimiter=pemisah), 1)
+           if r and not (len(r) == 1 and not r[0].strip())]
+    return isi[1:]
+
+
+def nomor_baris(df: pd.DataFrame) -> list[int]:
+    """Nomor baris untuk ditampilkan. Berubah menjadi urutan biasa jika tabel sudah diolah."""
+    asal = df.attrs.get("nomor_baris")
+    return asal if asal and len(asal) == len(df) else list(range(2, len(df) + 2))
+
+
 def baca_csv(isi: bytes, desimal: str = ".") -> pd.DataFrame:
     if not isi.strip():
         raise DataTidakSah("File kosong.")
@@ -49,6 +62,13 @@ def baca_csv(isi: bytes, desimal: str = ".") -> pd.DataFrame:
         raise DataTidakSah(f"Maksimal {BATAS_BARIS} baris, file ini {len(df)} baris.")
     if df.shape[1] > BATAS_KOLOM:
         raise DataTidakSah(f"Maksimal {BATAS_KOLOM} kolom, file ini {df.shape[1]} kolom.")
+    try:
+        nomor = _nomor_catatan(teks, pemisah)
+    except csv.Error:
+        nomor = []
+    # Disimpan hanya jika ada baris kosong, supaya kasus biasa tetap ringan.
+    if len(nomor) == len(df) and nomor[-1] != len(df) + 1:
+        df.attrs["nomor_baris"] = nomor
     return df
 
 

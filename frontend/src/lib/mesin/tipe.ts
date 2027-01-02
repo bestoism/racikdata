@@ -4,6 +4,8 @@ export type AksiWorker =
   | "profil"
   | "usulkanKontrak"
   | "periksaKontrak"
+  | "bandingkanKontrak"
+  | "validasiPola"
   | "terapkanResep"
   | "cekKebocoran"
   | "latih"
@@ -159,6 +161,19 @@ export interface TemuanKontrak {
 export interface HasilPeriksaKontrak {
   status: "lolos" | "peringatan" | "ditolak";
   temuan: TemuanKontrak[];
+  jumlah_baris: number;
+  kolom_diabaikan?: string[];
+}
+
+export interface HasilBandingkanKontrak {
+  merusak: string[];
+  aman: string[];
+  versi_usulan: string;
+}
+
+export interface HasilValidasiPola {
+  sah: boolean;
+  pesan?: string;
 }
 
 export interface TemuanKebocoran {
