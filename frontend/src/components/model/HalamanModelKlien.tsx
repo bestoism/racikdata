@@ -32,6 +32,7 @@ import {
   daftarModelLokal,
   daftarPemeriksaanLokal,
   daftarVersi,
+  hitungSha256,
   hitungStatusKontrakVersi,
   simpanEksperimenLokal,
   simpanModelLokal,
@@ -714,6 +715,7 @@ export function HalamanModelKlien({ proyekId }: PropsHalamanModelKlien) {
         }
         if (eksporModel.jenis === "model") {
           modelUkuranByte = eksporModel.buffer.byteLength;
+          const sha256Model = await hitungSha256(eksporModel.buffer);
           try {
             await simpanModelLokal({
               pemilikId,
@@ -721,6 +723,7 @@ export function HalamanModelKlien({ proyekId }: PropsHalamanModelKlien) {
               eksperimenId: idEksperimen,
               datasetId: versiDipilih.id,
               versiMesin: versiMesinAktual,
+              sha256: sha256Model,
               bytes: eksporModel.buffer,
               dibuat: waktuSekarang,
             });
@@ -755,6 +758,8 @@ export function HalamanModelKlien({ proyekId }: PropsHalamanModelKlien) {
         datasetVersi: versiDipilih.nomor,
         datasetNama: versiDipilih.namaFile,
         datasetSha256: versiDipilih.sha256,
+        datasetDesimal: versiDipilih.desimal,
+        kontrakId: kontrakAktif?.id ?? null,
         kontrakNama: kontrakAktif?.nama ?? null,
         kontrakVersi: kontrakAktif?.versi ?? null,
         kontrakStatus: statusKontrak,

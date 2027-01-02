@@ -108,6 +108,8 @@ export interface EksperimenRekaman {
   datasetVersi: number;
   datasetNama: string;
   datasetSha256: string;
+  datasetDesimal?: "." | ",";
+  kontrakId?: string | null;
   kontrakNama: string | null;
   kontrakVersi: string | null;
   kontrakStatus: StatusKontrakEksperimen;
@@ -132,6 +134,7 @@ export interface ModelLokalRekaman {
   datasetId: string;
   versiMesin: string;
   ukuranByte: number;
+  sha256?: string;
   bytes: ArrayBuffer;
   dibuat: string;
 }

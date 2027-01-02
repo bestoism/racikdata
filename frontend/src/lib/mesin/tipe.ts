@@ -11,6 +11,7 @@ export type AksiWorker =
   | "sarankanLatihan"
   | "cekKebocoran"
   | "latih"
+  | "muatModel"
   | "prediksi"
   | "ekspor";
 
@@ -320,16 +321,77 @@ export interface HasilLatih {
   matriks?: number[][];
 }
 
+export type BidangFormPrediksi =
+  | {
+      nama: string;
+      jenis: "angka";
+      bawaan: number;
+    }
+  | {
+      nama: string;
+      jenis: "kategori";
+      pilihan: string[];
+    };
+
+export interface HasilMuatModel {
+  eksperimen_id: string;
+  fitur: string[];
+  form: BidangFormPrediksi[];
+  versi_pustaka: Record<string, string>;
+}
+
 export interface OpsiPrediksi {
+  eksperimen_id?: string;
+  tugas?: TugasModel;
   buffer?: ArrayBuffer;
   desimal?: "." | ",";
   baris?: Record<string, unknown>[];
   kontrak?: KontrakData;
+  abaikan_kolom?: string[];
 }
 
-export interface HasilPrediksi {
-  jumlah_baris: number;
-  prediksi: Array<string | number>;
+export type RingkasanPrediksi =
+  | {
+      jenis: "klasifikasi";
+      hitung: Record<string, number>;
+    }
+  | {
+      jenis: "regresi";
+      min: number;
+      median: number;
+      maks: number;
+      rata_rata: number;
+    };
+
+export type HasilPrediksi =
+  | {
+      ditolak: true;
+      status: "ditolak";
+      temuan: TemuanKontrak[];
+      jumlah_baris: number;
+      kolom_diabaikan: string[];
+    }
+  | {
+      ditolak: false;
+      status: "lolos" | "peringatan" | "tanpa_kontrak";
+      temuan: TemuanKontrak[];
+      jumlah_baris: number;
+      prediksi: Array<string | number>;
+      pratinjau: PratinjauTabel;
+      ringkasan: RingkasanPrediksi;
+      csv_aman: string;
+      kolom_diabaikan: string[];
+    };
+
+export interface InfoKartuModel {
+  nama: string;
+  data_nama: string;
+  data_versi: number;
+  data_sha256: string;
+  kontrak: string | null;
+  kontrak_status: string;
+  dibuat: string;
+  kolom_bocor: string[];
 }
 
 export type OpsiEkspor =
@@ -341,15 +403,40 @@ export type OpsiEkspor =
       tugas: TugasModel;
       algoritma: string[];
       cfg: KonfigurasiLatih;
+      desimal?: "." | ",";
     }
   | { jenis: "odcs"; kontrak: KontrakData; id_kontrak: string }
-  | { jenis: "model" };
+  | { jenis: "model" }
+  | {
+      jenis: "kartu_model";
+      hasil: HasilLatih;
+      info: InfoKartuModel;
+      pustaka?: Record<string, string>;
+    }
+  | {
+      jenis: "paket";
+      hasil: HasilLatih;
+      info: InfoKartuModel;
+      model_bytes: ArrayBuffer;
+      notebook_opsi: {
+        nama_file: string;
+        target: string;
+        tugas: TugasModel;
+        algoritma: string[];
+        cfg: KonfigurasiLatih;
+        desimal?: "." | ",";
+      };
+      desimal?: "." | ",";
+      data?: { nama: string; bytes: ArrayBuffer };
+    };
 
 export type HasilEkspor =
   | { jenis: "csv"; teks: string }
   | { jenis: "notebook"; teks: string }
   | { jenis: "odcs"; data: Record<string, unknown> }
-  | { jenis: "model"; buffer: ArrayBuffer };
+  | { jenis: "model"; buffer: ArrayBuffer }
+  | { jenis: "kartu_model"; html: string }
+  | { jenis: "paket"; buffer: ArrayBuffer };
 
 export class GalatMesin extends Error {
   readonly kode: KodeGalatMesin;

@@ -232,6 +232,12 @@ def latih(df: pd.DataFrame, target: str, tugas: str, algoritma: list[str], cfg: 
     peringatan = []
     if menang == "dasar":
         peringatan.append("Tidak ada model yang mengalahkan tebakan dasar. Fitur ini belum cukup untuk menebak target.")
+    else:
+        nilai, pembanding = _skor(tugas, yu, p), _skor(tugas, yu, dasar)
+        if tugas == "klasifikasi" and nilai["f1_makro"] - pembanding["f1_makro"] < 0.05:
+            peringatan.append("Di data uji, model ini hampir tidak lebih baik dari tebakan dasar. Jangan dipakai untuk keputusan.")
+        if tugas == "regresi" and (nilai["r2"] < 0.1 or nilai["mae"] > 0.9 * pembanding["mae"]):
+            peringatan.append("Di data uji, model ini hampir tidak lebih baik dari tebakan dasar. Jangan dipakai untuk keputusan.")
     if len(iu) < 30:
         peringatan.append(f"Data uji hanya {len(iu)} baris, jadi skornya mudah berubah.")
     if tugas == "klasifikasi" and y.value_counts(normalize=True).min() < 0.1:
@@ -249,12 +255,31 @@ def latih(df: pd.DataFrame, target: str, tugas: str, algoritma: list[str], cfg: 
     return hasil, pipa
 
 
+def bentuk_form(pipa: Pipeline, fitur: list[str]) -> list[dict]:
+    """Isi form prediksi satu baris. Semuanya dipelajari dari data latih."""
+    (_, angka, kolom_angka), (_, lain, kolom_lain) = pipa.named_steps["pra"].transformers_[:2]
+    isi = {}
+    for i, c in enumerate(kolom_angka):
+        isi[c] = {"nama": c, "jenis": "angka", "bawaan": float(angka.named_steps["isi"].statistics_[i])}
+    for i, c in enumerate(kolom_lain):
+        kode = lain.named_steps["kode"]
+        jarang = kode.infrequent_categories_[i] if getattr(kode, "_infrequent_enabled", False) else None
+        buang = set(jarang if jarang is not None else []) | {"(kosong)"}
+        isi[c] = {"nama": c, "jenis": "kategori", "pilihan": [str(v) for v in kode.categories_[i] if v not in buang]}
+    return [isi[c] for c in fitur]
+
+
 def prediksi(pipa: Pipeline, fitur: list[str], df: pd.DataFrame) -> pd.DataFrame:
     hilang = [c for c in fitur if c not in df]
     if hilang:
         raise DataTidakSah("Kolom belum ada: " + ", ".join(hilang))
+    if "prediksi" in df:
+        raise DataTidakSah("File sudah punya kolom bernama prediksi. Ganti namanya dulu.")
     X = df[fitur].copy()
-    for c in pipa.named_steps["pra"].transformers_[0][2]:
+    (_, _, kolom_angka), (_, _, kolom_lain) = pipa.named_steps["pra"].transformers_[:2]
+    for c in kolom_lain:
+        X[c] = _sebagai_teks(X[c])
+    for c in kolom_angka:
         angka = pd.to_numeric(X[c], errors="coerce")
         salah = np.flatnonzero((X[c].notna() & angka.isna()).to_numpy())
         if len(salah):

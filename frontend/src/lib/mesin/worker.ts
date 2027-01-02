@@ -67,7 +67,8 @@ import racik_mesin
 from racik_mesin.data import DataTidakSah, baca_csv, profil
 from racik_mesin.ekspor import csv_aman, notebook
 from racik_mesin.kontrak import bandingkan_kontrak, ke_odcs, periksa_kontrak, usulkan_kontrak
-from racik_mesin.model import cek_kebocoran, latih, prediksi, sarankan_latihan
+from racik_mesin.laporan import kartu_model, model_ke_bytes, paket, versi_pustaka
+from racik_mesin.model import bentuk_form, cek_kebocoran, latih, prediksi, sarankan_latihan
 from racik_mesin.resep import ke_csv, sarankan_resep, terapkan_resep
 
 _STATE = {
@@ -76,6 +77,7 @@ _STATE = {
     "pipa": None,
     "fitur": None,
     "hasil_latih": None,
+    "model_eksperimen_id": None,
     "csv_resep": None,
 }
 
@@ -126,6 +128,7 @@ def _baca(isi_bytes, desimal="."):
         _STATE["pipa"] = None
         _STATE["fitur"] = None
         _STATE["hasil_latih"] = None
+        _STATE["model_eksperimen_id"] = None
         _STATE["csv_resep"] = None
         pratinjau_baris = [
             [_nilai_sel(v) for v in row]
@@ -323,6 +326,7 @@ def _latih(opsi_json, lapor_js):
         _STATE["pipa"] = pipa
         _STATE["fitur"] = hasil["fitur"]
         _STATE["hasil_latih"] = hasil
+        _STATE["model_eksperimen_id"] = None
         return _ok(hasil)
     except DataTidakSah as err:
         return _galat("data_tidak_sah", str(err))
@@ -330,11 +334,38 @@ def _latih(opsi_json, lapor_js):
         return _galat("galat_mesin", "Pelatihan model gagal dijalankan.")
 
 
+def _muat_model(model_bytes, eksperimen_id):
+    try:
+        muatan = joblib.load(io.BytesIO(bytes(model_bytes)))
+        if not isinstance(muatan, dict) or "pipeline" not in muatan or "fitur" not in muatan:
+            return _galat("data_tidak_sah", "Format berkas model tidak valid. Silakan latih ulang model.")
+        pipa = muatan["pipeline"]
+        fitur = [str(f) for f in muatan["fitur"]]
+        form = bentuk_form(pipa, fitur)
+        _STATE["pipa"] = pipa
+        _STATE["fitur"] = fitur
+        _STATE["model_eksperimen_id"] = str(eksperimen_id)
+        return _ok({
+            "eksperimen_id": str(eksperimen_id),
+            "fitur": fitur,
+            "form": form,
+            "versi_pustaka": versi_pustaka(),
+        })
+    except DataTidakSah as err:
+        return _galat("data_tidak_sah", str(err))
+    except Exception:
+        return _galat("galat_mesin", "Gagal memuat model di browser. Silakan latih ulang model.")
+
+
 def _prediksi(opsi_json, isi_bytes=None):
     if _STATE["pipa"] is None or _STATE["fitur"] is None:
-        return _galat("model_belum_dilatih", "Belum ada model yang dilatih.")
+        return _galat("model_belum_dilatih", "Belum ada model yang dimuat.")
     try:
         opsi = json.loads(opsi_json)
+        eks_id = opsi.get("eksperimen_id")
+        if eks_id is not None and _STATE.get("model_eksperimen_id") != str(eks_id):
+            return _galat("model_belum_dilatih", "Model di mesin tidak cocok dengan eksperimen yang dipilih. Muat ulang model.")
+
         if isi_bytes is not None:
             df_baru = baca_csv(bytes(isi_bytes), desimal=opsi.get("desimal", "."))
         elif opsi.get("baris") is not None:
@@ -342,18 +373,76 @@ def _prediksi(opsi_json, isi_bytes=None):
         else:
             return _galat("data_tidak_sah", "Data baru untuk prediksi belum diberikan.")
 
+        abaikan = [str(c) for c in (opsi.get("abaikan_kolom") or [])]
         kontrak = opsi.get("kontrak")
+        status_cek = "tanpa_kontrak"
+        temuan_cek = []
         if kontrak is not None:
+            if abaikan:
+                himpunan = set(abaikan)
+                kontrak = {
+                    **kontrak,
+                    "kolom": [k for k in kontrak.get("kolom", []) if k.get("nama") not in himpunan],
+                }
             cek = periksa_kontrak(df_baru, kontrak)
-            if cek["status"] == "ditolak":
-                return _galat("data_ditolak", "Data baru berstatus ditolak sehingga prediksi dihentikan.")
+            status_cek = cek["status"]
+            temuan_cek = cek["temuan"]
+            if status_cek == "ditolak":
+                return _ok({
+                    "ditolak": True,
+                    "status": "ditolak",
+                    "temuan": temuan_cek,
+                    "jumlah_baris": int(len(df_baru)),
+                    "kolom_diabaikan": abaikan,
+                })
 
         hasil_df = prediksi(_STATE["pipa"], _STATE["fitur"], df_baru)
+        pred_seri = hasil_df["prediksi"]
         nilai = [
             v.item() if hasattr(v, "item") else v
-            for v in hasil_df["prediksi"].tolist()
+            for v in pred_seri.tolist()
         ]
-        return _ok({"jumlah_baris": int(len(nilai)), "prediksi": nilai})
+
+        tugas_opsi = opsi.get("tugas")
+        if tugas_opsi == "regresi" or (
+            tugas_opsi is None
+            and pd.api.types.is_numeric_dtype(pred_seri)
+            and not pd.api.types.is_bool_dtype(pred_seri)
+        ):
+            ringkasan = {
+                "jenis": "regresi",
+                "min": float(pred_seri.min()),
+                "median": float(pred_seri.median()),
+                "maks": float(pred_seri.max()),
+                "rata_rata": float(pred_seri.mean()),
+            }
+        else:
+            vc = pred_seri.astype(str).value_counts()
+            ringkasan = {
+                "jenis": "klasifikasi",
+                "hitung": {str(k): int(v) for k, v in vc.items()},
+            }
+
+        pratinjau_baris = [
+            [_nilai_sel(v) for v in row]
+            for row in hasil_df.head(100).itertuples(index=False, name=None)
+        ]
+
+        return _ok({
+            "ditolak": False,
+            "status": status_cek,
+            "temuan": temuan_cek,
+            "jumlah_baris": int(len(hasil_df)),
+            "prediksi": nilai,
+            "pratinjau": {
+                "kolom": [str(c) for c in hasil_df.columns],
+                "baris": pratinjau_baris,
+                "total_baris": int(len(hasil_df)),
+            },
+            "ringkasan": ringkasan,
+            "csv_aman": csv_aman(hasil_df),
+            "kolom_diabaikan": abaikan,
+        })
     except DataTidakSah as err:
         return _galat("data_tidak_sah", str(err))
     except Exception:
@@ -375,11 +464,19 @@ def _ekspor_teks(opsi_json):
                 opsi["tugas"],
                 opsi["algoritma"],
                 opsi["cfg"],
+                desimal=opsi.get("desimal", "."),
             )
             return _ok({"jenis": "notebook", "teks": teks})
         if jenis == "odcs":
             data = ke_odcs(opsi["kontrak"], opsi["id_kontrak"])
             return _ok({"jenis": "odcs", "data": data})
+        if jenis == "kartu_model":
+            html = kartu_model(
+                opsi["hasil"],
+                opsi["info"],
+                opsi.get("pustaka") or versi_pustaka(),
+            )
+            return _ok({"jenis": "kartu_model", "html": html})
         return _galat("data_tidak_sah", "Jenis ekspor tidak dikenal.")
     except DataTidakSah as err:
         return _galat("data_tidak_sah", str(err))
@@ -390,9 +487,31 @@ def _ekspor_teks(opsi_json):
 def _ekspor_model_bytes():
     if _STATE["pipa"] is None or _STATE["fitur"] is None:
         raise DataTidakSah("Belum ada model yang siap diekspor.")
-    buf = io.BytesIO()
-    joblib.dump({"pipeline": _STATE["pipa"], "fitur": _STATE["fitur"]}, buf)
-    return buf.getvalue()
+    return model_ke_bytes(_STATE["pipa"], _STATE["fitur"])
+
+
+def _ekspor_paket_bytes(opsi_json, model_bytes, data_bytes=None):
+    opsi = json.loads(opsi_json)
+    nb_opsi = opsi["notebook_opsi"]
+    nb_teks = notebook(
+        nb_opsi["nama_file"],
+        nb_opsi["target"],
+        nb_opsi["tugas"],
+        nb_opsi["algoritma"],
+        nb_opsi["cfg"],
+        desimal=nb_opsi.get("desimal", "."),
+    )
+    data_tuple = None
+    if data_bytes is not None and opsi.get("data_nama"):
+        data_tuple = (str(opsi["data_nama"]), bytes(data_bytes))
+    return paket(
+        opsi["hasil"],
+        opsi["info"],
+        bytes(model_bytes),
+        nb_teks,
+        desimal=opsi.get("desimal", "."),
+        data=data_tuple,
+    )
 `;
 
 let pyodide: PyodideInstansi | null = null;
@@ -866,6 +985,35 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
       return;
     }
 
+    if (aksi === "muatModel") {
+      const payload = isi as { buffer: ArrayBuffer; eksperimenId: string };
+      if (!payload || !(payload.buffer instanceof ArrayBuffer)) {
+        kirimGalat(id, "data_tidak_sah", "Berkas model tidak ditemukan.");
+        return;
+      }
+      kirimProgres(id, {
+        tahap: "muat_model",
+        pesan: "Memuat model tersimpan ke mesin browser...",
+      });
+      py.globals.set("_rd_model_bytes", new Uint8Array(payload.buffer));
+      py.globals.set("_rd_eks_id", String(payload.eksperimenId ?? ""));
+      try {
+        const raw = await py.runPythonAsync(
+          "_muat_model(_rd_model_bytes, _rd_eks_id)",
+        );
+        const res = bacaBalasanPython(raw);
+        if (!res.ok) {
+          kirimGalat(id, res.kode, res.pesan);
+          return;
+        }
+        kirimHasil(id, res.data);
+      } finally {
+        py.globals.delete("_rd_model_bytes");
+        py.globals.delete("_rd_eks_id");
+      }
+      return;
+    }
+
     if (aksi === "prediksi") {
       const payload = isi as OpsiPrediksi;
       if (
@@ -879,10 +1027,19 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
         );
         return;
       }
+      kirimProgres(id, {
+        tahap: "prediksi",
+        pesan: payload.buffer
+          ? "Memeriksa kontrak dan menjalankan prediksi berkas CSV..."
+          : "Menjalankan prediksi satu baris...",
+      });
       const opsiTanpaBuffer = {
+        eksperimen_id: payload.eksperimen_id,
+        tugas: payload.tugas,
         desimal: payload.desimal ?? ".",
         baris: payload.baris,
         kontrak: payload.kontrak,
+        abaikan_kolom: payload.abaikan_kolom ?? [],
       };
       py.globals.set("_rd_opsi", JSON.stringify(opsiTanpaBuffer));
       if (payload.buffer) {
@@ -925,6 +1082,50 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
           kirimHasil(id, { jenis: "model", buffer: salinan }, [salinan]);
         } finally {
           proxy?.destroy?.();
+        }
+        return;
+      }
+
+      if (payload.jenis === "paket") {
+        kirimProgres(id, {
+          tahap: "paket",
+          pesan: "Menyiapkan paket ZIP eksperimen...",
+        });
+        const opsiPaket = {
+          hasil: payload.hasil,
+          info: payload.info,
+          notebook_opsi: payload.notebook_opsi,
+          desimal: payload.desimal ?? ".",
+          data_nama: payload.data?.nama ?? null,
+        };
+        py.globals.set("_rd_opsi", JSON.stringify(opsiPaket));
+        py.globals.set("_rd_model_bytes", new Uint8Array(payload.model_bytes));
+        if (payload.data) {
+          py.globals.set("_rd_data_bytes", new Uint8Array(payload.data.bytes));
+        }
+        try {
+          const proxy = (await py.runPythonAsync(
+            payload.data
+              ? "_ekspor_paket_bytes(_rd_opsi, _rd_model_bytes, _rd_data_bytes)"
+              : "_ekspor_paket_bytes(_rd_opsi, _rd_model_bytes, None)",
+          )) as PyProxyMinimal;
+          try {
+            const bytes = proxy.toJs ? (proxy.toJs() as Uint8Array) : null;
+            if (!bytes) {
+              kirimGalat(id, "galat_mesin", "Gagal membuat paket ZIP.");
+              return;
+            }
+            const salinan = bytes.slice().buffer;
+            kirimHasil(id, { jenis: "paket", buffer: salinan }, [salinan]);
+          } finally {
+            proxy?.destroy?.();
+          }
+        } finally {
+          py.globals.delete("_rd_opsi");
+          py.globals.delete("_rd_model_bytes");
+          if (payload.data) {
+            py.globals.delete("_rd_data_bytes");
+          }
         }
         return;
       }

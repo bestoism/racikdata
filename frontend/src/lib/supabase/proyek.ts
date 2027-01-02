@@ -589,6 +589,7 @@ export async function pindahkanModeCobaKeAkun(
             eksperimenId: e.id,
             datasetId: datasetLokalAkunId,
             versiMesin: mod.versiMesin,
+            sha256: mod.sha256,
             bytes: mod.bytes,
             dibuat: mod.dibuat,
           });

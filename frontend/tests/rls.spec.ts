@@ -115,7 +115,7 @@ test.describe("RLS Supabase dua akun", () => {
         desimal: ".",
         asal: "unggah",
         koreksiTipe: {},
-        versiMesin: "0.1.6",
+        versiMesin: "0.1.7",
         hashMesin: "uji_rls_hash",
       });
 
@@ -160,7 +160,7 @@ test.describe("RLS Supabase dua akun", () => {
         desimal: ".",
         asal: "bersihkan",
         koreksiTipe: {},
-        versiMesin: "0.1.6",
+        versiMesin: "0.1.7",
         hashMesin: "uji_rls_hash",
         resep: [{ jenis: "rapikan_spasi", kolom: null }],
       });
@@ -322,7 +322,7 @@ test.describe("RLS Supabase dua akun", () => {
           tugas: "klasifikasi",
           konfigurasi: { split: "acak", porsi_uji: 0.2, lipatan: 5 },
           hasil: { pemenang: "logistic_regression", uji: { f1_makro: 0.8 } },
-          versi_mesin: "0.1.6",
+          versi_mesin: "0.1.7",
           jalur_model: null,
         })
         .select("id, proyek_id, dataset_id")
@@ -453,7 +453,7 @@ test.describe("RLS Supabase dua akun", () => {
         tugas: "klasifikasi",
         konfigurasi: {},
         hasil: {},
-        versi_mesin: "0.1.6",
+        versi_mesin: "0.1.7",
         jalur_model: null,
       });
       expect(tempelEksperimenB.error).not.toBeNull();

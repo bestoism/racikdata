@@ -1063,7 +1063,7 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
               kontrakNama: "pelanggan",
               kontrakVersi: "2.0.0",
               kontrakStatus: "lolos",
-              versiMesin: "0.1.6",
+              versiMesin: "0.1.7",
               hashMesin: "abc123def456",
               algoritma: ["logistic_regression"],
               konfigurasi: {
@@ -1114,8 +1114,9 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
               proyekId: "awal",
               eksperimenId: idEksCoba,
               datasetId: "coba::awal::v1",
-              versiMesin: "0.1.6",
+              versiMesin: "0.1.7",
               ukuranByte: 16,
+              sha256: "f".repeat(64),
               bytes: new Uint8Array([1, 2, 3, 4]).buffer,
               dibuat: "2026-12-30T02:30:00.000Z",
             });

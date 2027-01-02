@@ -8,6 +8,7 @@ import {
   type HasilEkspor,
   type HasilLatih,
   type HasilMuat,
+  type HasilMuatModel,
   type HasilPeriksaKontrak,
   type HasilPrediksi,
   type HasilProfil,
@@ -305,9 +306,25 @@ export class KlienMesin {
     return this.kirim<HasilLatih>("latih", opsi, { onProgres });
   }
 
-  async prediksi(opsi: OpsiPrediksi): Promise<HasilPrediksi> {
+  muatModel(
+    buffer: ArrayBuffer,
+    eksperimenId: string,
+    onProgres?: (progres: ProgresWorker) => void,
+  ): Promise<HasilMuatModel> {
+    const salinan = buffer.slice(0);
+    return this.kirim<HasilMuatModel>(
+      "muatModel",
+      { buffer: salinan, eksperimenId },
+      { onProgres, transfer: [salinan] },
+    );
+  }
+
+  async prediksi(
+    opsi: OpsiPrediksi,
+    onProgres?: (progres: ProgresWorker) => void,
+  ): Promise<HasilPrediksi> {
     if (!opsi.buffer) {
-      return this.kirim<HasilPrediksi>("prediksi", opsi);
+      return this.kirim<HasilPrediksi>("prediksi", opsi, { onProgres });
     }
     if (opsi.buffer.byteLength > BATAS_UKURAN_FILE_BYTE) {
       throw new GalatMesin(
@@ -319,12 +336,34 @@ export class KlienMesin {
     return this.kirim<HasilPrediksi>(
       "prediksi",
       { ...opsi, buffer: bufferTransfer },
-      { transfer: [bufferTransfer] },
+      { onProgres, transfer: [bufferTransfer] },
     );
   }
 
-  ekspor(opsi: OpsiEkspor): Promise<HasilEkspor> {
-    return this.kirim<HasilEkspor>("ekspor", opsi);
+  ekspor(
+    opsi: OpsiEkspor,
+    onProgres?: (progres: ProgresWorker) => void,
+  ): Promise<HasilEkspor> {
+    if (opsi.jenis === "paket") {
+      const modelTransfer = opsi.model_bytes.slice(0);
+      const transfer: Transferable[] = [modelTransfer];
+      let dataTransfer: { nama: string; bytes: ArrayBuffer } | undefined;
+      if (opsi.data) {
+        const bytesData = opsi.data.bytes.slice(0);
+        dataTransfer = { nama: opsi.data.nama, bytes: bytesData };
+        transfer.push(bytesData);
+      }
+      return this.kirim<HasilEkspor>(
+        "ekspor",
+        {
+          ...opsi,
+          model_bytes: modelTransfer,
+          ...(dataTransfer ? { data: dataTransfer } : {}),
+        },
+        { onProgres, transfer },
+      );
+    }
+    return this.kirim<HasilEkspor>("ekspor", opsi, { onProgres });
   }
 
   batal(): void {

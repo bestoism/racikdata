@@ -13,6 +13,7 @@ import {
   PEMILIK_COBA,
   hapusSemuaDataPemilik,
 } from "@/lib/penyimpanan/indexeddb";
+import { hapusHasilPrediksiMemori } from "@/lib/prediksi/memori";
 import { ambilKlienSupabase } from "@/lib/supabase/klien";
 
 export interface NilaiKonteksAuth {
@@ -100,6 +101,7 @@ export function PenyediaAuth({ children }: { children: ReactNode }) {
     const { data: langganan } = klien.auth.onAuthStateChange(
       (_event, sesi) => {
         if (aktif) {
+          hapusHasilPrediksiMemori();
           setSupabaseTersedia(true);
           setPengguna(sesi?.user ?? null);
           setMemuat(false);
@@ -138,6 +140,7 @@ export function PenyediaAuth({ children }: { children: ReactNode }) {
         }
       }
 
+      hapusHasilPrediksiMemori();
       setPengguna(null);
       return galatLokal ? { galatLokal } : {};
     },

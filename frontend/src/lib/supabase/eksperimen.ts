@@ -103,6 +103,10 @@ export function cloudKeEksperimenRekaman(
     datasetVersi: Number(cfg.dataset_versi ?? 1),
     datasetNama: String(cfg.dataset_nama ?? "Data proyek"),
     datasetSha256: String(cfg.dataset_sha256 ?? ""),
+    ...(cfg.dataset_desimal === "," || cfg.dataset_desimal === "."
+      ? { datasetDesimal: cfg.dataset_desimal }
+      : {}),
+    kontrakId: typeof cfg.kontrak_id === "string" ? cfg.kontrak_id : null,
     kontrakNama:
       typeof cfg.kontrak_nama === "string" ? cfg.kontrak_nama : null,
     kontrakVersi:
@@ -115,7 +119,10 @@ export function cloudKeEksperimenRekaman(
     kolomBocorDipakai: Array.isArray(cfg.kolom_bocor_dipakai)
       ? cfg.kolom_bocor_dipakai.map(String)
       : [],
-    hasil: res,
+    hasil: {
+      ...res,
+      konfigurasi: res.konfigurasi ?? konfigurasi,
+    },
     modelTersimpan: lokalAdaModel.tersimpan,
     modelUkuranByte: lokalAdaModel.ukuranByte,
     tersinkronCloud: true,

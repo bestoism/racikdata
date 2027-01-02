@@ -185,6 +185,10 @@ export function buatPayloadEksperimenCloud(input: {
     dataset_versi: Number(eksperimen.datasetVersi),
     dataset_nama: String(eksperimen.datasetNama),
     dataset_sha256: String(eksperimen.datasetSha256),
+    ...(eksperimen.datasetDesimal
+      ? { dataset_desimal: eksperimen.datasetDesimal }
+      : {}),
+    ...(eksperimen.kontrakId ? { kontrak_id: eksperimen.kontrakId } : {}),
     kontrak_nama: eksperimen.kontrakNama,
     kontrak_versi: eksperimen.kontrakVersi,
     kontrak_status: eksperimen.kontrakStatus,
