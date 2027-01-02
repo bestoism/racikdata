@@ -5,12 +5,13 @@ import {
 import type {
   HasilProfil,
   KontrakData,
+  LangkahResep,
   PratinjauTabel,
   TemuanKontrak,
   TipeKolom,
 } from "@/lib/mesin/tipe";
 
-export type AsalData = "unggah" | "manual" | "contoh";
+export type AsalData = "unggah" | "manual" | "contoh" | "bersihkan";
 
 export const PEMILIK_COBA = "coba";
 
@@ -26,6 +27,9 @@ export interface VersiDataset {
   sha256: string;
   versiMesin: string;
   hashMesin?: string;
+  indukId?: string | null;
+  resep?: LangkahResep[];
+  calonCloudId?: string;
   datasetCloudId?: string;
   bytes: ArrayBuffer;
   profil: HasilProfil;
@@ -151,6 +155,8 @@ function normalisasiRekaman(rekaman: VersiDataset): VersiDataset {
     ...rekaman,
     pemilikId: rekaman.pemilikId || PEMILIK_COBA,
     hashMesin: rekaman.hashMesin ?? "",
+    indukId: rekaman.indukId ?? null,
+    resep: Array.isArray(rekaman.resep) ? rekaman.resep : [],
     koreksiTipe: rekaman.koreksiTipe ?? {},
   };
 }
@@ -383,6 +389,8 @@ export async function simpanVersiBaru(
           id: `${input.pemilikId}::${input.proyekId}::v${nomor}::${Date.now()}::${Math.random().toString(16).slice(2, 8)}`,
           nomor,
           hashMesin: input.hashMesin ?? "",
+          indukId: input.indukId ?? null,
+          resep: Array.isArray(input.resep) ? input.resep : [],
           bytes: input.bytes.slice(0),
         };
 
@@ -519,6 +527,46 @@ export async function tandaiDatasetCloudId(
       };
       tx.onerror = () => reject(petakanGalatIdb(tx.error));
       tx.onabort = () => reject(petakanGalatIdb(tx.error));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function hapusVersiTunggalLokal(
+  pemilikId: string,
+  proyekId: string,
+  idVersi: string,
+): Promise<void> {
+  const db = await bukaDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_VERSI, "readwrite");
+      const store = tx.objectStore(STORE_VERSI);
+      const reqDaftar = store
+        .index("pemilik_proyek")
+        .getAll(IDBKeyRange.only([pemilikId, proyekId]));
+
+      reqDaftar.onsuccess = () => {
+        const semua = (reqDaftar.result as VersiDataset[]).map(
+          normalisasiRekaman,
+        );
+        const adaTurunan = semua.some((v) => v.indukId === idVersi);
+        if (adaTurunan) {
+          reject(
+            new GalatPenyimpanan(
+              "galat_penyimpanan",
+              "Versi ini tidak bisa dihapus karena masih dipakai sebagai induk oleh versi hasil pembersihan lain. Hapus versi turunannya terlebih dahulu.",
+            ),
+          );
+          tx.abort();
+          return;
+        }
+        store.delete(idVersi);
+      };
+      reqDaftar.onerror = () => reject(petakanGalatIdb(reqDaftar.error));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(petakanGalatIdb(tx.error));
     });
   } finally {
     db.close();
@@ -834,20 +882,7 @@ export function hitungStatusKontrakVersi(
     };
   }
 
-  // Jika pernah memeriksa versi data lama dengan kontrak aktif ini, tandai usang karena data berubah.
-  const untukKontrakAktifVersiLain = riwayat
-    .filter((r) => r.datasetId !== null && r.kontrakId === kontrakAktif.id)
-    .sort((a, b) => b.dibuat.localeCompare(a.dibuat));
-
-  if (untukKontrakAktifVersiLain.length > 0) {
-    return {
-      status: untukKontrakAktifVersiLain[0].status,
-      usang: true,
-      alasanUsang: "Data sudah berubah sejak pemeriksaan terakhir. Periksa ulang versi ini.",
-      pemeriksaan: untukKontrakAktifVersiLain[0],
-    };
-  }
-
+  // Versi data baru yang belum pernah diperiksa tidak boleh mewarisi status dari versi induk atau versi lain.
   return null;
 }
 

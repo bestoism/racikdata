@@ -1,4 +1,4 @@
-import type { HasilProfil, TipeKolom } from "@/lib/mesin/tipe";
+import type { HasilProfil, LangkahResep, TipeKolom } from "@/lib/mesin/tipe";
 import type { AsalData } from "@/lib/penyimpanan/indexeddb";
 
 export interface ProfilKolomCloud {
@@ -23,6 +23,7 @@ export interface ProfilCloudAman {
 }
 
 export interface PayloadDatasetCloud {
+  id?: string;
   proyek_id: string;
   nama: string;
   versi: number;
@@ -31,7 +32,7 @@ export interface PayloadDatasetCloud {
   baris: number;
   kolom: number;
   profil: ProfilCloudAman;
-  resep: unknown[];
+  resep: LangkahResep[];
   jalur_storage: null;
 }
 
@@ -80,6 +81,7 @@ export function buatProfilCloudAman(input: {
 }
 
 export function buatPayloadDatasetMetadata(input: {
+  id?: string;
   proyekId: string;
   namaFile: string;
   versi: number;
@@ -91,6 +93,7 @@ export function buatPayloadDatasetMetadata(input: {
   koreksiTipe: Partial<Record<string, TipeKolom>>;
   versiMesin: string;
   hashMesin: string;
+  resep?: LangkahResep[];
 }): PayloadDatasetCloud {
   const profilAman = buatProfilCloudAman({
     profil: input.profil,
@@ -102,6 +105,7 @@ export function buatPayloadDatasetMetadata(input: {
   });
 
   return {
+    ...(input.id ? { id: input.id } : {}),
     proyek_id: input.proyekId,
     nama: input.namaFile.slice(0, 120),
     versi: input.versi,
@@ -110,7 +114,7 @@ export function buatPayloadDatasetMetadata(input: {
     baris: profilAman.baris,
     kolom: profilAman.jumlah_kolom,
     profil: profilAman,
-    resep: [],
+    resep: Array.isArray(input.resep) ? input.resep : [],
     jalur_storage: null,
   };
 }

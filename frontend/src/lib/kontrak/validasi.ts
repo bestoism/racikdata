@@ -42,9 +42,14 @@ export function sanitasiAturanKolom(k: AturanKolom): AturanKolom {
   }
 
   // Kolom data pribadi tidak boleh menyimpan daftar nilai sah (baik di draf maupun aktif).
+  // Jangan memangkas spasi nilai yang sudah ada agar nilai persis usulan mesin (misalnya " Jawa Timur ") tetap cocok.
   if (!hasil.data_pribadi && Array.isArray(k.nilai_sah)) {
     const bersih = Array.from(
-      new Set(k.nilai_sah.map((v) => v.trim()).filter((v) => v.length > 0)),
+      new Set(
+        k.nilai_sah
+          .map((v) => String(v))
+          .filter((v) => v.trim().length > 0),
+      ),
     );
     if (bersih.length > 0) {
       hasil.nilai_sah = bersih;

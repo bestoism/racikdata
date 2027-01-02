@@ -115,7 +115,7 @@ test.describe("RLS Supabase dua akun", () => {
         desimal: ".",
         asal: "unggah",
         koreksiTipe: {},
-        versiMesin: "0.1.3",
+        versiMesin: "0.1.5",
         hashMesin: "uji_rls_hash",
       });
 
@@ -127,6 +127,57 @@ test.describe("RLS Supabase dua akun", () => {
       expect(buatDataset.error).toBeNull();
       expect(buatDataset.data?.proyek_id).toBe(idProyekA);
       const idDatasetA = buatDataset.data!.id;
+
+      // 1a. Akun A membuat versi turunan hasil bersihkan (induk_id + resep) -> menghapus versi induk wajib ditolak FK
+      const payloadDatasetV2 = buatPayloadDatasetMetadata({
+        proyekId: idProyekA,
+        namaFile: "uji_rls.csv",
+        versi: 2,
+        indukId: idDatasetA,
+        sha256: "e".repeat(64),
+        profil: {
+          baris: 9,
+          jumlah_kolom: 2,
+          duplikat: 0,
+          kolom: [
+            {
+              nama: "kolom_angka",
+              tipe: "bilangan_bulat",
+              kosong: 0,
+              kosong_persen: 0,
+              unik: 9,
+              pencilan: 0,
+            },
+            {
+              nama: "kolom_teks",
+              tipe: "kategori",
+              kosong: 0,
+              kosong_persen: 0,
+              unik: 2,
+            },
+          ],
+        },
+        desimal: ".",
+        asal: "bersihkan",
+        koreksiTipe: {},
+        versiMesin: "0.1.5",
+        hashMesin: "uji_rls_hash",
+        resep: [{ jenis: "rapikan_spasi", kolom: null }],
+      });
+      const buatDatasetV2 = await klienA
+        .from("dataset")
+        .insert(payloadDatasetV2)
+        .select("id, induk_id, resep")
+        .single();
+      expect(buatDatasetV2.error).toBeNull();
+      expect(buatDatasetV2.data?.induk_id).toBe(idDatasetA);
+
+      // Menghapus versi induk yang masih punya turunan harus ditolak foreign key
+      const hapusIndukDitolak = await klienA
+        .from("dataset")
+        .delete()
+        .eq("id", idDatasetA);
+      expect(hapusIndukDitolak.error).not.toBeNull();
 
       // 1b. Akun A membuat draf kontrak 1.0.0, mengaktifkannya lewat aktifkan_kontrak, lalu cek trigger jaga_kontrak
       const isiKontrak1 = {

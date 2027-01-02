@@ -2,12 +2,11 @@
 from __future__ import annotations
 
 import re
-import warnings
 
 import numpy as np
 import pandas as pd
 
-from .data import DataTidakSah, nomor_baris, tebak_tipe
+from .data import DataTidakSah, baca_tanggal, nomor_baris, tebak_tipe
 
 POLA_PRIBADI = re.compile(r"(^|_|\s)(nama|name|email|e-mail|telp|telepon|hp|phone|nik|ktp|npwp|alamat|address)(_|\s|$)", re.I)
 VERSI_ODCS = "v3.1.0"
@@ -46,9 +45,7 @@ def _salah_tipe(s: pd.Series, tipe: str) -> pd.Series:
         salah = isi & ~np.isfinite(angka)
         return salah | (isi & angka.notna() & (angka % 1 != 0)) if tipe == "bilangan_bulat" else salah
     if tipe == "tanggal":
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            return isi & pd.to_datetime(s, errors="coerce").isna()
+        return isi & baca_tanggal(s).isna()
     if tipe == "boolean":
         return isi & ~_sebagai_teks(s).astype(str).str.lower().isin(["true", "false", "0", "1", "ya", "tidak"])
     return pd.Series(False, index=s.index)

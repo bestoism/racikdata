@@ -23,6 +23,7 @@ import {
   daftarPemeriksaanLokal,
   daftarVersi,
   hapusSemuaVersiProyek,
+  hapusVersiTunggalLokal,
   hitungSha256,
   hitungStatusKontrakVersi,
   perbaruiKoreksiTipe,
@@ -43,6 +44,7 @@ import {
 import {
   ambilDatasetProyekCloud,
   ambilProyekById,
+  hapusDatasetCloudLaluLokal,
   perbaruiKoreksiTipeCloud,
   simpanMetadataDatasetCloud,
   type DatasetCloud,
@@ -66,6 +68,7 @@ const LABEL_ASAL: Record<AsalData, string> = {
   contoh: "Data contoh",
   unggah: "Unggah CSV",
   manual: "Input manual",
+  bersihkan: "Hasil bersihkan",
 };
 
 interface PratinjauTertunda {
@@ -138,7 +141,7 @@ export function HalamanDataKlien({
   const { pengguna, pemilikId, memuat: memuatAuth } = useAuth();
 
   const klienRef = useRef<KlienMesin | null>(null);
-  const versiMesinRef = useRef<string>("0.1.3");
+  const versiMesinRef = useRef<string>("0.1.5");
   const hashMesinRef = useRef<string>("");
   const generasiRef = useRef<number>(0);
   const inputFileRef = useRef<HTMLInputElement>(null);
@@ -176,6 +179,9 @@ export function HalamanDataKlien({
   const [infoPesan, setInfoPesan] = useState<string>("");
   const [galatPenyimpanan, setGalatPenyimpanan] = useState<string>("");
   const [konfirmasiHapus, setKonfirmasiHapus] = useState<boolean>(false);
+  const [konfirmasiHapusVersiId, setKonfirmasiHapusVersiId] = useState<
+    string | null
+  >(null);
 
   const versiAktif = daftar.find((item) => item.id === versiAktifId) ?? null;
   const kontrakAktif =
@@ -264,13 +270,14 @@ export function HalamanDataKlien({
         return tersimpan;
       }
 
-      const indukCloudId =
-        daftarSebelumnya.length > 0
-          ? (daftarSebelumnya[daftarSebelumnya.length - 1]?.datasetCloudId ??
-            null)
-          : null;
+      // Unggahan biasa memakai induk_id = null; hanya hasil bersihkan yang memakai induk sebenarnya.
+      const indukVersi = tersimpan.indukId
+        ? daftarSebelumnya.find((v) => v.id === tersimpan.indukId)
+        : null;
+      const indukCloudId = indukVersi?.datasetCloudId ?? null;
 
       const payload = buatPayloadDatasetMetadata({
+        id: tersimpan.calonCloudId,
         proyekId: proyekCloud.id,
         namaFile: tersimpan.namaFile,
         versi: tersimpan.nomor,
@@ -282,6 +289,7 @@ export function HalamanDataKlien({
         koreksiTipe: tersimpan.koreksiTipe,
         versiMesin: tersimpan.versiMesin,
         hashMesin: tersimpan.hashMesin ?? "",
+        resep: [],
       });
 
       const cloud = await simpanMetadataDatasetCloud(klienSupabase, payload);
@@ -899,6 +907,7 @@ export function HalamanDataKlien({
       setVersiDiWorkerId(null);
       setPratinjauTertunda(null);
       setKonfirmasiHapus(false);
+      setKonfirmasiHapusVersiId(null);
       setGalatPenyimpanan("");
       setInfoPesan("Semua versi data lokal di browser ini telah dihapus.");
     } catch (err) {
@@ -907,6 +916,42 @@ export function HalamanDataKlien({
           ? err.message
           : "Gagal menghapus data lokal.";
       setGalatPenyimpanan(pesan);
+    } finally {
+      setSedangProses(false);
+    }
+  }
+
+  async function hapusVersiSatuan(target: VersiDataset): Promise<void> {
+    setGalatAksi("");
+    setInfoPesan("");
+    setSedangProses(true);
+    try {
+      const klienSupabase = ambilKlienSupabase();
+      if (proyekCloud && klienSupabase) {
+        await hapusDatasetCloudLaluLokal(
+          klienSupabase,
+          pemilikId,
+          proyekId,
+          target,
+        );
+      } else {
+        await hapusVersiTunggalLokal(pemilikId, proyekId, target.id);
+      }
+
+      const sisa = daftar.filter((v) => v.id !== target.id);
+      setDaftar(sisa);
+      setKonfirmasiHapusVersiId(null);
+      if (versiAktifId === target.id) {
+        const pengganti = sisa.length > 0 ? sisa[sisa.length - 1] : null;
+        setVersiAktifId(pengganti?.id ?? null);
+        setVersiDiWorkerId(null);
+      }
+      setInfoPesan(`Versi ${target.nomor} (${target.namaFile}) telah dihapus.`);
+    } catch (err) {
+      setKonfirmasiHapusVersiId(null);
+      setGalatAksi(
+        err instanceof Error ? err.message : "Gagal menghapus versi data.",
+      );
     } finally {
       setSedangProses(false);
     }
@@ -1419,68 +1464,116 @@ export function HalamanDataKlien({
               <div className="grid gap-2">
                 {daftar.map((versi) => {
                   const aktif = versi.id === versiAktif.id;
+                  const sedangKonfirmasiHapus =
+                    konfirmasiHapusVersiId === versi.id;
+                  const jumlahResep = versi.resep?.length ?? 0;
                   return (
-                    <button
+                    <div
                       key={versi.id}
-                      type="button"
-                      disabled={sedangProses}
-                      data-testid={`versi-item-${versi.nomor}`}
-                      data-sha256={versi.sha256}
-                      data-versi-mesin={versi.versiMesin}
-                      data-hash-mesin={versi.hashMesin ?? ""}
-                      aria-current={aktif ? "true" : undefined}
-                      onClick={() => void muatVersiKeWorker(versi)}
-                      className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-isi border px-3.5 py-2.5 text-left text-[13px] transition-colors ${
+                      className={`rounded-isi border transition-colors ${
                         aktif
                           ? "border-lime bg-naik text-teks"
                           : "border-garis bg-bidang text-redup hover:border-[#4a5047] hover:text-teks"
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="font-medium text-teks">
-                          Versi {versi.nomor}: {versi.namaFile}
-                        </div>
-                        <div className="mt-0.5 text-[12px] text-redup">
-                          {LABEL_ASAL[versi.asal]} | desimal{" "}
-                          {versi.desimal === "," ? "koma (,)" : "titik (.)"} |{" "}
-                          {formatAngka(versi.profil.baris, 0)} baris | mesin v
-                          {versi.versiMesin}
-                          {versi.hashMesin ? ` (${versi.hashMesin})` : ""} |{" "}
-                          {formatWaktu(versi.waktuDibuat)}
-                        </div>
-                      </div>
-                      <div className="text-right text-[12px] text-redup">
-                        <div title={versi.sha256}>
-                          SHA-256: {versi.sha256.slice(0, 12)}
-                        </div>
-                        {aktif && (
-                          <div className="text-lime">
-                            {versiDiWorkerId === versi.id
-                              ? "Aktif dan siap di mesin"
-                              : "Aktif"}
+                      <button
+                        type="button"
+                        disabled={sedangProses}
+                        data-testid={`versi-item-${versi.nomor}`}
+                        data-sha256={versi.sha256}
+                        data-versi-mesin={versi.versiMesin}
+                        data-hash-mesin={versi.hashMesin ?? ""}
+                        data-induk-id={versi.indukId ?? ""}
+                        aria-current={aktif ? "true" : undefined}
+                        onClick={() => void muatVersiKeWorker(versi)}
+                        className="flex w-full flex-wrap items-center justify-between gap-2 border-0 bg-transparent px-3.5 py-2.5 text-left text-[13px] text-inherit"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-medium text-teks">
+                            Versi {versi.nomor}: {versi.namaFile}
                           </div>
-                        )}
-                        {aktif && statusKontrakVersiAktif && (
-                          <div
-                            data-testid="status-kontrak-pada-data"
-                            className={
-                              statusKontrakVersiAktif.usang
-                                ? "text-awas"
-                                : statusKontrakVersiAktif.status === "ditolak"
-                                  ? "text-buruk"
-                                  : statusKontrakVersiAktif.status ===
-                                      "peringatan"
-                                    ? "text-awas"
-                                    : "text-baik"
-                            }
+                          <div className="mt-0.5 text-[12px] text-redup">
+                            {LABEL_ASAL[versi.asal]}
+                            {jumlahResep > 0
+                              ? ` (${jumlahResep} langkah resep)`
+                              : ""}{" "}
+                            | desimal{" "}
+                            {versi.desimal === "," ? "koma (,)" : "titik (.)"} |{" "}
+                            {formatAngka(versi.profil.baris, 0)} baris | mesin v
+                            {versi.versiMesin}
+                            {versi.hashMesin ? ` (${versi.hashMesin})` : ""} |{" "}
+                            {formatWaktu(versi.waktuDibuat)}
+                          </div>
+                        </div>
+                        <div className="text-right text-[12px] text-redup">
+                          <div title={versi.sha256}>
+                            SHA-256: {versi.sha256.slice(0, 12)}
+                          </div>
+                          {aktif && (
+                            <div className="text-lime">
+                              {versiDiWorkerId === versi.id
+                                ? "Aktif dan siap di mesin"
+                                : "Aktif"}
+                            </div>
+                          )}
+                          {aktif && statusKontrakVersiAktif && (
+                            <div
+                              data-testid="status-kontrak-pada-data"
+                              className={
+                                statusKontrakVersiAktif.usang
+                                  ? "text-awas"
+                                  : statusKontrakVersiAktif.status === "ditolak"
+                                    ? "text-buruk"
+                                    : statusKontrakVersiAktif.status ===
+                                        "peringatan"
+                                      ? "text-awas"
+                                      : "text-baik"
+                              }
+                            >
+                              {statusKontrakVersiAktif.usang
+                                ? "Status kontrak usang"
+                                : `Kontrak: ${statusKontrakVersiAktif.status}`}
+                            </div>
+                          )}
+                        </div>
+                      </button>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-garis/60 px-3.5 py-1.5 text-[12px]">
+                        {sedangKonfirmasiHapus ? (
+                          <>
+                            <span className="text-awas">
+                              Hapus Versi {versi.nomor}?
+                            </span>
+                            <button
+                              type="button"
+                              disabled={sedangProses}
+                              data-testid={`konfirmasi-hapus-versi-${versi.nomor}`}
+                              onClick={() => void hapusVersiSatuan(versi)}
+                              className="rounded-tombol border border-buruk bg-buruk px-2.5 py-0.5 text-[11px] font-medium text-tinta"
+                            >
+                              Ya, hapus
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setKonfirmasiHapusVersiId(null)}
+                              className="rounded-tombol border border-garis bg-naik px-2.5 py-0.5 text-[11px] text-teks"
+                            >
+                              Batal
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={sedangProses}
+                            data-testid={`tombol-hapus-versi-${versi.nomor}`}
+                            onClick={() => setKonfirmasiHapusVersiId(versi.id)}
+                            className="rounded-tombol border border-garis bg-naik px-2.5 py-0.5 text-[11px] text-redup hover:border-buruk hover:text-buruk"
                           >
-                            {statusKontrakVersiAktif.usang
-                              ? "Status kontrak usang"
-                              : `Kontrak: ${statusKontrakVersiAktif.status}`}
-                          </div>
+                            Hapus versi
+                          </button>
                         )}
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>

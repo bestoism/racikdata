@@ -22,7 +22,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.svm import SVC, SVR
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
-from .data import DataTidakSah, nomor_baris, tebak_tipe
+from .data import DataTidakSah, baca_tanggal, nomor_baris, tebak_tipe
 
 ACAK = 42
 KLASIFIKASI = {
@@ -109,7 +109,7 @@ def _bagi(X, y, tugas, cfg, grup, waktu):
     if jenis == "waktu":
         if waktu is None:
             raise DataTidakSah("Split waktu butuh kolom tanggal.")
-        w = pd.to_datetime(waktu, errors="coerce")
+        w = baca_tanggal(waktu)
         if w.isna().any():
             raise DataTidakSah("Kolom tanggal berisi nilai yang tidak bisa dibaca.")
         urut = np.argsort(w.to_numpy(), kind="stable")

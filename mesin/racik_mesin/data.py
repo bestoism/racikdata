@@ -72,6 +72,27 @@ def baca_csv(isi: bytes, desimal: str = ".") -> pd.DataFrame:
     return df
 
 
+def baca_tanggal(s: pd.Series) -> pd.Series:
+    """Satu kolom dibaca dengan satu urutan: yang paling banyak cocok. Jika seri, hari dulu."""
+    teks = s.map(lambda v: str(v).strip(), na_action="ignore").astype(object)
+    baku = teks.str.replace(r"^(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,4})", r"\1-\2-\3", regex=True)
+    hasil = None
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for urutan in ("%Y-%m-%d", "%d-%m-%Y", "%m-%d-%Y", "%d-%m-%y", "%m-%d-%y"):
+            inti = pd.to_datetime(baku.str.extract(r"^([\d-]+)(?:[T ].*)?$")[0], format=urutan, errors="coerce")
+            if hasil is None or inti.notna().sum() > hasil.notna().sum():
+                hasil = inti
+        # Jam yang salah tetap membuat nilainya tidak sah.
+        jam = baku.str.extract(r"^[\d-]+[T ](.+)$")[0]
+        waktu = pd.to_datetime("2000-01-01T" + jam.str.strip(), format="ISO8601", errors="coerce", utc=True)
+        geser = (waktu - pd.Timestamp("2000-01-01", tz="UTC")).where(jam.notna(), pd.Timedelta(0))
+        hasil = hasil + geser
+        if not hasil.notna().any():
+            hasil = pd.to_datetime(teks, errors="coerce")
+    return hasil
+
+
 def tebak_tipe(s: pd.Series) -> str:
     isi = s.dropna()
     if isi.empty:
@@ -85,10 +106,8 @@ def tebak_tipe(s: pd.Series) -> str:
         return "bilangan_bulat" if (isi % 1 == 0).all() else "desimal"
     teks = isi.astype(str)
     if teks.str.match(r"^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}").mean() > 0.9:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            if pd.to_datetime(teks, errors="coerce").notna().mean() > 0.9:
-                return "tanggal"
+        if baca_tanggal(teks).notna().mean() > 0.9:
+            return "tanggal"
     return "kategori" if teks.nunique() <= max(20, 0.05 * len(teks)) else "teks"
 
 

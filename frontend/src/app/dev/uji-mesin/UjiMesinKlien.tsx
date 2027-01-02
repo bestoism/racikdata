@@ -24,6 +24,7 @@ export function UjiMesinKlien() {
   const [hasilMuat, setHasilMuat] = useState<HasilMuat | null>(null);
   const [hasilLatih, setHasilLatih] = useState<HasilLatih | null>(null);
   const [hasilProfil, setHasilProfil] = useState<HasilProfil | null>(null);
+  const [hasilResepTeks, setHasilResepTeks] = useState<string>("");
   const [galatKode, setGalatKode] = useState<string>("");
   const [galatPesan, setGalatPesan] = useState<string>("");
   const [waktuBatalMs, setWaktuBatalMs] = useState<number | null>(null);
@@ -177,11 +178,32 @@ export function UjiMesinKlien() {
   }
 
   async function ujiTerapkanResep(): Promise<void> {
+    const berkas = berkasRef.current;
+    if (!berkas) {
+      setGalatKode("data_tidak_sah");
+      setGalatPesan("Pilih berkas CSV terlebih dahulu.");
+      setStatus("gagal");
+      return;
+    }
+
     setGalatKode("");
     setGalatPesan("");
+    setHasilResepTeks("");
     try {
       const klien = ambilKlien();
-      await klien.terapkanResep([]);
+      if (!klien.siap) {
+        const info = await klien.muat((p) => setProgres(p));
+        setHasilMuat(info);
+      }
+      if (!klien.punyaData) {
+        await klien.baca(berkas);
+      }
+      const hasil = await klien.terapkanResep(
+        [{ jenis: "rapikan_spasi", kolom: null }],
+        "pratinjau",
+      );
+      const selBerubah = hasil.laporan[0]?.sel_berubah ?? 0;
+      setHasilResepTeks(`${hasil.baris} baris, ${selBerubah} sel berubah`);
     } catch (err) {
       catatGalat(err);
     }
@@ -324,6 +346,12 @@ export function UjiMesinKlien() {
               <div className="text-buruk">
                 <span data-testid="galat-kode">{galatKode}</span>:{" "}
                 <span data-testid="galat-pesan">{galatPesan}</span>
+              </div>
+            )}
+            {hasilResepTeks && (
+              <div>
+                <span className="text-redup">Hasil terapkanResep: </span>
+                <span data-testid="hasil-resep">{hasilResepTeks}</span>
               </div>
             )}
           </div>

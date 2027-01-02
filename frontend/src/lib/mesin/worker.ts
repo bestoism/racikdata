@@ -13,6 +13,8 @@ import type {
   IsiBaca,
   KodeGalatMesin,
   KontrakData,
+  LangkahResep,
+  ModeTerapkanResep,
   OpsiEkspor,
   OpsiLatih,
   OpsiPrediksi,
@@ -66,6 +68,7 @@ from racik_mesin.data import DataTidakSah, baca_csv, profil
 from racik_mesin.ekspor import csv_aman, notebook
 from racik_mesin.kontrak import bandingkan_kontrak, ke_odcs, periksa_kontrak, usulkan_kontrak
 from racik_mesin.model import cek_kebocoran, latih, prediksi
+from racik_mesin.resep import ke_csv, sarankan_resep, terapkan_resep
 
 _STATE = {
     "df": None,
@@ -73,6 +76,7 @@ _STATE = {
     "pipa": None,
     "fitur": None,
     "hasil_latih": None,
+    "csv_resep": None,
 }
 
 
@@ -122,6 +126,7 @@ def _baca(isi_bytes, desimal="."):
         _STATE["pipa"] = None
         _STATE["fitur"] = None
         _STATE["hasil_latih"] = None
+        _STATE["csv_resep"] = None
         pratinjau_baris = [
             [_nilai_sel(v) for v in row]
             for row in df.head(50).itertuples(index=False, name=None)
@@ -215,6 +220,63 @@ def _validasi_pola(pola):
         return _ok({"sah": True})
     except re.error as err:
         return _ok({"sah": False, "pesan": f"Pola Python tidak sah: {err}"})
+
+
+def _sarankan_resep():
+    if _STATE["df"] is None:
+        return _galat("data_belum_dibaca", "Belum ada data yang dibaca.")
+    try:
+        return _ok(sarankan_resep(_STATE["df"]))
+    except DataTidakSah as err:
+        return _galat("data_tidak_sah", str(err))
+    except Exception:
+        return _galat("galat_mesin", "Gagal menyusun saran pembersihan.")
+
+
+def _terapkan_resep(resep_json, mode="pratinjau"):
+    if _STATE["df"] is None:
+        return _galat("data_belum_dibaca", "Belum ada data yang dibaca.")
+    try:
+        resep = json.loads(resep_json)
+        if not isinstance(resep, list):
+            return _galat("data_tidak_sah", "Resep harus berupa daftar langkah.")
+        df_asal = _STATE["df"]
+        df_baru, laporan = terapkan_resep(df_asal, resep)
+        csv_asal = ke_csv(df_asal)
+        csv_baru = ke_csv(df_baru)
+        sama_dengan_awal = (csv_baru == csv_asal)
+        pratinjau_baris = [
+            [_nilai_sel(v) for v in row]
+            for row in df_baru.head(50).itertuples(index=False, name=None)
+        ]
+        hasil_profil = profil(df_baru)
+        _STATE["csv_resep"] = csv_baru if mode == "simpan" else None
+        return _ok({
+            "mode": mode,
+            "laporan": laporan,
+            "baris": int(len(df_baru)),
+            "jumlah_kolom": int(df_baru.shape[1]),
+            "kolom": [str(c) for c in df_baru.columns],
+            "sama_dengan_awal": bool(sama_dengan_awal),
+            "profil": hasil_profil,
+            "pratinjau": {
+                "kolom": [str(c) for c in df_baru.columns],
+                "baris": pratinjau_baris,
+                "total_baris": int(len(df_baru)),
+            },
+        })
+    except DataTidakSah as err:
+        _STATE["csv_resep"] = None
+        return _galat("data_tidak_sah", str(err))
+    except Exception:
+        _STATE["csv_resep"] = None
+        return _galat("galat_mesin", "Gagal menerapkan resep pembersihan.")
+
+
+def _ambil_csv_resep_bytes():
+    isi = _STATE.get("csv_resep")
+    _STATE["csv_resep"] = None
+    return isi
 
 
 def _cek_kebocoran(target, tugas):
@@ -491,11 +553,6 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
       return;
     }
 
-    if (aksi === "terapkanResep") {
-      kirimGalat(id, "belum_tersedia", "Fitur resep pembersihan belum tersedia.");
-      return;
-    }
-
     const py = pastikanSiap();
 
     if (aksi === "baca") {
@@ -643,6 +700,85 @@ self.onmessage = async (event: MessageEvent<PermintaanWorker>) => {
         kirimHasil(id, res.data);
       } finally {
         py.globals.delete("_rd_pola");
+      }
+      return;
+    }
+
+    if (aksi === "sarankanResep") {
+      kirimProgres(id, {
+        tahap: "saran_resep",
+        pesan: "Menyusun saran pembersihan dari data...",
+      });
+      const raw = await py.runPythonAsync("_sarankan_resep()");
+      const res = bacaBalasanPython(raw);
+      if (!res.ok) {
+        kirimGalat(id, res.kode, res.pesan);
+        return;
+      }
+      kirimHasil(id, res.data);
+      return;
+    }
+
+    if (aksi === "terapkanResep") {
+      const payload = isi as {
+        resep: LangkahResep[];
+        mode?: ModeTerapkanResep;
+      };
+      const mode: ModeTerapkanResep =
+        payload?.mode === "simpan" ? "simpan" : "pratinjau";
+      kirimProgres(id, {
+        tahap: "resep",
+        pesan:
+          mode === "simpan"
+            ? "Menerapkan resep dan menyiapkan versi data baru..."
+            : "Menghitung pratinjau resep dari data awal...",
+      });
+
+      py.globals.set("_rd_resep", JSON.stringify(payload?.resep ?? []));
+      py.globals.set("_rd_mode", mode);
+      try {
+        const raw = await py.runPythonAsync(
+          "_terapkan_resep(_rd_resep, _rd_mode)",
+        );
+        const res = bacaBalasanPython(raw);
+        if (!res.ok) {
+          kirimGalat(id, res.kode, res.pesan);
+          return;
+        }
+
+        if (mode === "simpan") {
+          const proxy = (await py.runPythonAsync(
+            "_ambil_csv_resep_bytes()",
+          )) as PyProxyMinimal;
+          try {
+            const bytes = proxy?.toJs ? (proxy.toJs() as Uint8Array) : null;
+            if (!bytes) {
+              kirimGalat(
+                id,
+                "galat_mesin",
+                "Gagal mengambil berkas CSV hasil resep.",
+              );
+              return;
+            }
+            const buffer = bytes.buffer.slice(
+              bytes.byteOffset,
+              bytes.byteOffset + bytes.byteLength,
+            ) as ArrayBuffer;
+            kirimHasil(
+              id,
+              { ...(res.data as Record<string, unknown>), csv_bytes: buffer },
+              [buffer],
+            );
+          } finally {
+            proxy?.destroy?.();
+          }
+          return;
+        }
+
+        kirimHasil(id, res.data);
+      } finally {
+        py.globals.delete("_rd_resep");
+        py.globals.delete("_rd_mode");
       }
       return;
     }

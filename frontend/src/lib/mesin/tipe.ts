@@ -6,6 +6,7 @@ export type AksiWorker =
   | "periksaKontrak"
   | "bandingkanKontrak"
   | "validasiPola"
+  | "sarankanResep"
   | "terapkanResep"
   | "cekKebocoran"
   | "latih"
@@ -174,6 +175,82 @@ export interface HasilBandingkanKontrak {
 export interface HasilValidasiPola {
   sah: boolean;
   pesan?: string;
+}
+
+export type KolomTargetResep = string | string[] | null;
+
+export type FormatTanggalResep = "iso" | "hari_dulu" | "bulan_dulu";
+
+export type TipeUbahResep =
+  | "bilangan_bulat"
+  | "desimal"
+  | "tanggal"
+  | "boolean";
+
+export type LangkahResep =
+  | {
+      jenis: "rapikan_spasi";
+      kolom: KolomTargetResep;
+    }
+  | {
+      jenis: "ubah_tipe";
+      kolom: KolomTargetResep;
+      ke: TipeUbahResep;
+      desimal?: "." | ",";
+      format?: FormatTanggalResep;
+    }
+  | {
+      jenis: "isi_kosong";
+      kolom: KolomTargetResep;
+      nilai?: string;
+      desimal?: "." | ",";
+      nilai_disamarkan?: true;
+    }
+  | {
+      jenis: "hapus_baris_kosong";
+      kolom: KolomTargetResep;
+    }
+  | {
+      jenis: "hapus_duplikat";
+      kolom: KolomTargetResep;
+    }
+  | {
+      jenis: "seragamkan";
+      kolom: KolomTargetResep;
+      peta?: Record<string, string>;
+      peta_disamarkan?: true;
+      jumlah_pasangan?: number;
+    };
+
+export interface SaranResep {
+  langkah: LangkahResep;
+  alasan: string;
+  jumlah: number;
+}
+
+export interface LaporanLangkahResep {
+  langkah: number;
+  jenis: LangkahResep["jenis"];
+  sel_berubah: number;
+  baris_dihapus: number;
+  gagal: number;
+  contoh_berubah: number[];
+  contoh_dihapus: number[];
+  contoh_gagal: number[];
+}
+
+export type ModeTerapkanResep = "pratinjau" | "simpan";
+
+export interface HasilTerapkanResep {
+  mode: ModeTerapkanResep;
+  laporan: LaporanLangkahResep[];
+  baris: number;
+  jumlah_kolom: number;
+  kolom: string[];
+  sama_dengan_awal: boolean;
+  profil: HasilProfil;
+  pratinjau: PratinjauTabel;
+  csv_bytes?: ArrayBuffer;
 }
 
 export interface TemuanKebocoran {

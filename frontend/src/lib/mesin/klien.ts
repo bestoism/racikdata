@@ -11,13 +11,17 @@ import {
   type HasilPeriksaKontrak,
   type HasilPrediksi,
   type HasilProfil,
+  type HasilTerapkanResep,
   type HasilValidasiPola,
   type KontrakData,
+  type LangkahResep,
+  type ModeTerapkanResep,
   type OpsiEkspor,
   type OpsiLatih,
   type OpsiPrediksi,
   type PermintaanWorker,
   type ProgresWorker,
+  type SaranResep,
   type TemuanKebocoran,
   type TugasModel,
 } from "./tipe";
@@ -257,8 +261,22 @@ export class KlienMesin {
     return this.kirim<HasilValidasiPola>("validasiPola", { pola });
   }
 
-  terapkanResep(resep: unknown): Promise<never> {
-    return this.kirim<never>("terapkanResep", resep);
+  sarankanResep(
+    onProgres?: (progres: ProgresWorker) => void,
+  ): Promise<SaranResep[]> {
+    return this.kirim<SaranResep[]>("sarankanResep", undefined, { onProgres });
+  }
+
+  terapkanResep(
+    resep: LangkahResep[],
+    mode: ModeTerapkanResep = "pratinjau",
+    onProgres?: (progres: ProgresWorker) => void,
+  ): Promise<HasilTerapkanResep> {
+    return this.kirim<HasilTerapkanResep>(
+      "terapkanResep",
+      { resep, mode },
+      { onProgres },
+    );
   }
 
   cekKebocoran(

@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  ambilKolomDataPribadi,
   sanitasiKontrakUntukSimpan,
   sanitasiTemuanUntukSimpan,
 } from "@/lib/kontrak/validasi";
+import { sanitasiResepUntukCloud } from "@/lib/resep/sanitasi";
 import {
   GalatPenyimpanan,
   PEMILIK_COBA,
@@ -12,6 +14,7 @@ import {
   daftarVersi,
   hapusCheckpointMigrasi,
   hapusSemuaVersiProyek,
+  hapusVersiTunggalLokal,
   salinKontrakLangsungLokal,
   simpanCheckpointMigrasi,
   simpanPemeriksaanLokal,
@@ -28,7 +31,7 @@ import {
   type PayloadDatasetCloud,
   type ProfilCloudAman,
 } from "@/lib/supabase/sanitasi";
-import type { TipeKolom } from "@/lib/mesin/tipe";
+import type { LangkahResep, TipeKolom } from "@/lib/mesin/tipe";
 
 export interface ProyekCloud {
   id: string;
@@ -50,6 +53,7 @@ export interface DatasetCloud {
   baris: number;
   kolom: number;
   profil: ProfilCloudAman;
+  resep: LangkahResep[];
   jalur_storage: string | null;
   dibuat: string;
 }
@@ -182,7 +186,7 @@ export async function ambilDatasetProyekCloud(
   const { data, error } = await klien
     .from("dataset")
     .select(
-      "id, proyek_id, user_id, nama, versi, induk_id, sidik_sha256, baris, kolom, profil, jalur_storage, dibuat",
+      "id, proyek_id, user_id, nama, versi, induk_id, sidik_sha256, baris, kolom, profil, resep, jalur_storage, dibuat",
     )
     .eq("proyek_id", proyekId)
     .order("versi", { ascending: true });
@@ -197,11 +201,13 @@ export async function simpanMetadataDatasetCloud(
   klien: SupabaseClient,
   payload: PayloadDatasetCloud,
 ): Promise<DatasetCloud> {
-  const { data, error } = await klien
-    .from("dataset")
-    .insert(payload)
+  const query = payload.id
+    ? klien.from("dataset").upsert(payload, { onConflict: "id" })
+    : klien.from("dataset").insert(payload);
+
+  const { data, error } = await query
     .select(
-      "id, proyek_id, user_id, nama, versi, induk_id, sidik_sha256, baris, kolom, profil, jalur_storage, dibuat",
+      "id, proyek_id, user_id, nama, versi, induk_id, sidik_sha256, baris, kolom, profil, resep, jalur_storage, dibuat",
     )
     .single();
 
@@ -209,6 +215,38 @@ export async function simpanMetadataDatasetCloud(
     throw new Error("Gagal menyimpan metadata data ke server.");
   }
   return data as DatasetCloud;
+}
+
+export async function hapusDatasetCloudLaluLokal(
+  klien: SupabaseClient,
+  userId: string,
+  proyekId: string,
+  versi: VersiDataset,
+): Promise<void> {
+  // 1. Jika sudah ada di Supabase, hapus di server lebih dulu. Foreign key menolak jika masih punya turunan.
+  if (versi.datasetCloudId) {
+    const { error } = await klien
+      .from("dataset")
+      .delete()
+      .eq("id", versi.datasetCloudId);
+    if (error) {
+      const pesanServer = `${error.code ?? ""} ${error.message ?? ""}`;
+      if (
+        error.code === "23503" ||
+        /foreign key|induk_id|violates/i.test(pesanServer)
+      ) {
+        throw new Error(
+          "Versi ini tidak bisa dihapus karena masih dipakai sebagai induk oleh versi hasil pembersihan lain. Hapus versi turunannya terlebih dahulu. Salinan lokal tidak dihapus.",
+        );
+      }
+      throw new Error(
+        "Gagal menghapus versi data di server. Salinan lokal di browser ini tidak dihapus.",
+      );
+    }
+  }
+
+  // 2. Setelah server berhasil (atau belum pernah disinkronkan), hapus salinan lokal.
+  await hapusVersiTunggalLokal(userId, proyekId, versi.id);
 }
 
 export async function perbaruiKoreksiTipeCloud(
@@ -298,10 +336,34 @@ export async function pindahkanModeCobaKeAkun(
   // 3. Sinkronkan setiap versi metadata dan salin byte lokal ke ruang pemilik akun.
   const sudahDiCloud = await ambilDatasetProyekCloud(klien, proyek.id);
   const sudahDiLokalAkun = await daftarVersi(userId, proyek.id);
-  const petaDatasetLokalKeCloud = new Map<string, string>();
+  const kontrakCoba = await daftarKontrakLokal(
+    PEMILIK_COBA,
+    input.sumberProyekId,
+  );
+  const kolomPribadiKontrak = new Set<string>();
+  for (const k of kontrakCoba) {
+    for (const c of ambilKolomDataPribadi(k.isi)) {
+      kolomPribadiKontrak.add(c);
+    }
+  }
 
-  let indukCloudId: string | null = null;
+  const petaDatasetLokalKeCloud = new Map<string, string>();
+  const petaDatasetLokalCobaKeAkun = new Map<string, string>();
+
   for (const v of versiCoba) {
+    const indukCloudId = v.indukId
+      ? (petaDatasetLokalKeCloud.get(v.indukId) ?? null)
+      : null;
+    const indukLokalAkunId = v.indukId
+      ? (petaDatasetLokalCobaKeAkun.get(v.indukId) ?? null)
+      : null;
+    const semuaKolom = v.profil.kolom.map((k) => k.nama);
+    const resepCloud = sanitasiResepUntukCloud(
+      v.resep ?? [],
+      semuaKolom,
+      kolomPribadiKontrak,
+    );
+
     let catatanCloud = sudahDiCloud.find(
       (d) => d.versi === v.nomor && d.nama === v.namaFile,
     );
@@ -319,21 +381,23 @@ export async function pindahkanModeCobaKeAkun(
         koreksiTipe: v.koreksiTipe,
         versiMesin: v.versiMesin,
         hashMesin: v.hashMesin ?? "",
+        resep: resepCloud,
       });
       catatanCloud = await simpanMetadataDatasetCloud(klien, payload);
     }
 
-    indukCloudId = catatanCloud.id;
     petaDatasetLokalKeCloud.set(v.id, catatanCloud.id);
 
-    const sudahAdaLokal = sudahDiLokalAkun.some(
+    const lokalSudahAda = sudahDiLokalAkun.find(
       (l) =>
         l.nomor === v.nomor &&
         l.sha256 === v.sha256 &&
         l.desimal === v.desimal,
     );
-    if (!sudahAdaLokal) {
-      await simpanVersiBaru({
+    if (lokalSudahAda) {
+      petaDatasetLokalCobaKeAkun.set(v.id, lokalSudahAda.id);
+    } else {
+      const tersimpanLokal = await simpanVersiBaru({
         pemilikId: userId,
         proyekId: proyek.id,
         nomorTetap: v.nomor,
@@ -344,17 +408,19 @@ export async function pindahkanModeCobaKeAkun(
         sha256: v.sha256,
         versiMesin: v.versiMesin,
         hashMesin: v.hashMesin ?? "",
+        indukId: indukLokalAkunId,
+        resep: v.resep ?? [],
         datasetCloudId: catatanCloud.id,
         bytes: v.bytes,
         profil: v.profil,
         pratinjau: v.pratinjau,
         koreksiTipe: v.koreksiTipe,
       });
+      petaDatasetLokalCobaKeAkun.set(v.id, tersimpanLokal.id);
     }
   }
 
   // 4. Pindahkan kontrak mode coba langsung dengan status akhirnya (urutan: usang, aktif, lalu draf) dan UUID sama.
-  const kontrakCoba = await daftarKontrakLokal(PEMILIK_COBA, input.sumberProyekId);
   if (kontrakCoba.length > 0) {
     const urutanStatus: Record<"usang" | "aktif" | "draf", number> = {
       usang: 0,

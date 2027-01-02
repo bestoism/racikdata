@@ -579,12 +579,17 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
           }
 
           const baris = {
-            id: crypto.randomUUID(),
+            id: typeof body.id === "string" ? body.id : crypto.randomUUID(),
             user_id: USER_A.id,
             dibuat: new Date().toISOString(),
             ...body,
           };
-          datasetDb.push(baris);
+          const indeksAda = datasetDb.findIndex((d) => d.id === baris.id);
+          if (indeksAda >= 0) {
+            datasetDb[indeksAda] = baris;
+          } else {
+            datasetDb.push(baris);
+          }
           return route.fulfill({
             status: 201,
             contentType: "application/json",
@@ -780,6 +785,75 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
                 total_baris: 1,
               },
               koreksiTipe: { kota: "teks" },
+              indukId: null,
+              resep: [],
+            });
+
+            // Tanam versi 2 hasil bersihkan dari versi 1 dengan resep yang menyentuh kolom pribadi (kota & no_hp)
+            tx.objectStore("versi_dataset").put({
+              id: "coba::awal::v2",
+              pemilikId: "coba",
+              proyekId: "awal",
+              nomor: 2,
+              namaFile: "pelanggan.csv",
+              desimal: ".",
+              asal: "bersihkan",
+              waktuDibuat: "2026-12-30T00:05:00.000Z",
+              sha256: "d".repeat(64),
+              versiMesin: "0.1.5",
+              hashMesin: "abc123def456",
+              indukId: "coba::awal::v1",
+              resep: [
+                { jenis: "rapikan_spasi", kolom: null },
+                {
+                  jenis: "seragamkan",
+                  kolom: "kota",
+                  peta: { Bdg: "Bandung" },
+                },
+                {
+                  jenis: "isi_kosong",
+                  kolom: ["kota", "no_hp"],
+                  nilai: "0812345",
+                },
+              ],
+              bytes: new TextEncoder().encode(
+                "id_pelanggan,kota,biaya_ribu\nP00000,Bandung,203.7\n",
+              ).buffer,
+              profil: {
+                baris: 1,
+                jumlah_kolom: 3,
+                duplikat: 0,
+                kolom: [
+                  {
+                    nama: "id_pelanggan",
+                    tipe: "teks",
+                    kosong: 0,
+                    kosong_persen: 0,
+                    unik: 1,
+                  },
+                  {
+                    nama: "kota",
+                    tipe: "kategori",
+                    kosong: 0,
+                    kosong_persen: 0,
+                    unik: 1,
+                  },
+                  {
+                    nama: "biaya_ribu",
+                    tipe: "desimal",
+                    kosong: 0,
+                    kosong_persen: 0,
+                    unik: 1,
+                    pencilan: 0,
+                  },
+                ],
+              },
+              pratinjau: {
+                kolom: ["id_pelanggan", "kota", "biaya_ribu"],
+                baris: [["P00000", "Bandung", 203.7]],
+                total_baris: 1,
+              },
+              koreksiTipe: {},
             });
 
             // Tanam kontrak dengan urutan acak (draf dulu, lalu aktif, lalu usang) untuk membuktikan migrasi mengurutkan usang -> aktif -> draf
@@ -947,15 +1021,75 @@ test.describe("Tahap 3: Auth GitHub, isolasi per akun, allowlist metadata, dan m
     // Percobaan 2 (retry): memakai UUID proyek yang sama dari checkpoint -> tidak membuat proyek ganda
     await page.getByTestId("tombol-konfirmasi-migrasi").click();
     await expect(page.getByTestId("pesan-proyek")).toContainText(
-      'Berhasil memindahkan 1 versi data ke proyek "Proyek Migrasi Uji"',
+      'Berhasil memindahkan 2 versi data ke proyek "Proyek Migrasi Uji"',
     );
     expect(proyekDb.size).toBe(1);
     await expect(page.getByTestId("kartu-migrasi-coba")).toHaveCount(0);
 
-    // Periksa payload metadata yang dikirim ke Supabase: allowlist ketat!
-    expect(payloadDatasetTerkirim.length).toBeGreaterThanOrEqual(1);
-    const payload = payloadDatasetTerkirim[payloadDatasetTerkirim.length - 1];
+    // Periksa payload metadata yang dikirim ke Supabase: allowlist ketat + induk_id & resep tersanitasi!
+    expect(payloadDatasetTerkirim.length).toBeGreaterThanOrEqual(2);
+    const payloadV1 = payloadDatasetTerkirim.find((p) => p.versi === 1)!;
+    const payloadV2 = payloadDatasetTerkirim.find((p) => p.versi === 2)!;
+    const payload = payloadV1;
     const teksPayload = JSON.stringify(payload);
+    const teksPayloadV2 = JSON.stringify(payloadV2);
+
+    // Versi 1 (unggahan/contoh biasa) wajib induk_id = null; Versi 2 (hasil bersihkan) wajib menunjuk ke ID cloud Versi 1
+    expect(payloadV1.induk_id).toBeNull();
+    expect(payloadV1.resep).toEqual([]);
+    const cloudV1 = datasetDb.find((d) => d.versi === 1)!;
+    expect(payloadV2.induk_id).toBe(cloudV1.id);
+    // Resep versi 2 pada kolom pribadi (kota dari kontrak & no_hp dari POLA_PRIBADI) disamarkan, nama kolom tetap boleh dikirim
+    expect(teksPayloadV2).not.toContain("Bdg");
+    expect(teksPayloadV2).not.toContain("Bandung");
+    expect(teksPayloadV2).not.toContain("0812345");
+    expect(teksPayloadV2).toContain('"peta_disamarkan":true');
+    expect(teksPayloadV2).toContain('"nilai_disamarkan":true');
+    expect(teksPayloadV2).toContain('"kota"');
+    expect(teksPayloadV2).toContain('"no_hp"');
+
+    // Pastikan indukId lokal di ruang akun menunjuk ke ID lokal baru milik akun, bukan ID mode coba
+    const proyekMigrasiCek = Array.from(proyekDb.values())[0];
+    const lokalAkunCek = await page.evaluate(
+      async ({ uid, pid }) => {
+        return await new Promise<Array<{ nomor: number; id: string; indukId: string | null }>>(
+          (resolve, reject) => {
+            const req = indexedDB.open("racikdata_lokal");
+            req.onsuccess = () => {
+              const db = req.result;
+              const tx = db.transaction("versi_dataset", "readonly");
+              const get = tx
+                .objectStore("versi_dataset")
+                .index("pemilik_proyek")
+                .getAll(IDBKeyRange.only([uid, pid]));
+              get.onsuccess = () => {
+                const rows = get.result as Array<{
+                  nomor: number;
+                  id: string;
+                  indukId?: string | null;
+                }>;
+                db.close();
+                resolve(
+                  rows.map((r) => ({
+                    nomor: r.nomor,
+                    id: r.id,
+                    indukId: r.indukId ?? null,
+                  })),
+                );
+              };
+              get.onerror = () => reject(get.error);
+            };
+            req.onerror = () => reject(req.error);
+          },
+        );
+      },
+      { uid: USER_A.id, pid: proyekMigrasiCek.id },
+    );
+    const lokalV1 = lokalAkunCek.find((r) => r.nomor === 1)!;
+    const lokalV2 = lokalAkunCek.find((r) => r.nomor === 2)!;
+    expect(lokalV1.indukId).toBeNull();
+    expect(lokalV2.indukId).toBe(lokalV1.id);
+    expect(lokalV2.indukId).not.toBe("coba::awal::v1");
 
     // Tidak boleh ada isi CSV, pratinjau, teratas, min, maks, rata_rata, median
     expect(teksPayload).not.toContain("P00000");
