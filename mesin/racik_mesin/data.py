@@ -32,7 +32,12 @@ def baca_csv(isi: bytes, desimal: str = ".") -> pd.DataFrame:
     except csv.Error:
         pemisah = ","
     try:
-        df = pd.read_csv(io.StringIO(teks), sep=pemisah, decimal=desimal)
+        # Nomor HP, NIK, atau kode seperti 007 harus tetap teks supaya nol di depan tidak hilang.
+        mentah = pd.read_csv(io.StringIO(teks), sep=pemisah, dtype=str)
+        if not isinstance(mentah.index, pd.RangeIndex):
+            raise DataTidakSah("Baris data punya kolom lebih banyak dari judulnya. Periksa pemisah di akhir baris.")
+        kode = {c: str for c in mentah if mentah[c].str.fullmatch(r"\s*0\d+\s*").fillna(False).any()}
+        df = pd.read_csv(io.StringIO(teks), sep=pemisah, decimal=desimal, dtype=kode)
     except (pd.errors.ParserError, pd.errors.EmptyDataError) as e:
         raise DataTidakSah(f"CSV tidak bisa dibaca: {e}") from e
     df.columns = [str(c).strip() for c in df.columns]

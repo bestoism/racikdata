@@ -76,19 +76,31 @@ export interface IsiBaca {
   desimal?: "." | ",";
 }
 
+export type NilaiSel = string | number | boolean | null;
+
+export interface PratinjauTabel {
+  kolom: string[];
+  baris: NilaiSel[][];
+  total_baris: number;
+}
+
 export interface HasilBaca {
   baris: number;
   jumlah_kolom: number;
   kolom: string[];
+  pratinjau: PratinjauTabel;
 }
 
-export type TipeKolom =
-  | "teks"
-  | "bilangan_bulat"
-  | "desimal"
-  | "tanggal"
-  | "boolean"
-  | "kategori";
+export const DAFTAR_TIPE_KOLOM = [
+  "teks",
+  "bilangan_bulat",
+  "desimal",
+  "tanggal",
+  "boolean",
+  "kategori",
+] as const;
+
+export type TipeKolom = (typeof DAFTAR_TIPE_KOLOM)[number];
 
 export interface ProfilKolom {
   nama: string;

@@ -74,8 +74,28 @@ _STATE = {
 }
 
 
+def _bersih_json(nilai):
+    if isinstance(nilai, dict):
+        return {str(k): _bersih_json(v) for k, v in nilai.items()}
+    if isinstance(nilai, list):
+        return [_bersih_json(v) for v in nilai]
+    if isinstance(nilai, float) and (nilai != nilai or nilai in (float("inf"), float("-inf"))):
+        return None
+    if hasattr(nilai, "item"):
+        return _bersih_json(nilai.item())
+    return nilai
+
+
+def _nilai_sel(v):
+    if pd.isna(v):
+        return None
+    if isinstance(v, bool):
+        return bool(v)
+    return _bersih_json(v)
+
+
 def _ok(data):
-    return json.dumps({"ok": True, "data": data}, allow_nan=False)
+    return json.dumps({"ok": True, "data": _bersih_json(data)}, allow_nan=False)
 
 
 def _galat(kode, pesan):
@@ -100,10 +120,19 @@ def _baca(isi_bytes, desimal="."):
         _STATE["pipa"] = None
         _STATE["fitur"] = None
         _STATE["hasil_latih"] = None
+        pratinjau_baris = [
+            [_nilai_sel(v) for v in row]
+            for row in df.head(50).itertuples(index=False, name=None)
+        ]
         return _ok({
             "baris": int(len(df)),
             "jumlah_kolom": int(df.shape[1]),
             "kolom": [str(c) for c in df.columns],
+            "pratinjau": {
+                "kolom": [str(c) for c in df.columns],
+                "baris": pratinjau_baris,
+                "total_baris": int(len(df)),
+            },
         })
     except DataTidakSah as err:
         return _galat("data_tidak_sah", str(err))

@@ -6,10 +6,13 @@ export default function HalamanUtama() {
       judulLayar="Mulai kerja data"
       deskripsiLayar="Jaga bentuk data dengan kontrak sebelum melatih model atau membuat prediksi."
       judulKosong="Belum ada proyek yang dibuka"
-      penjelasanKosong="Ruang kerja ini masih kosong. Di sini kamu akan menyiapkan data, menyusun kontrak data, membersihkan tabel, melatih model, dan mengunduh hasilnya langsung dari browser."
-      langkahBerikutnya="Buka daftar proyek atau jelajahi kerangka halaman melalui menu di sisi kiri. Fitur unggah data dan penyimpanan akan aktif pada tahap berikutnya."
-      aksiUtama={{ label: "Buka daftar proyek", href: "/proyek" }}
-      aksiSekunder={{ label: "Lihat halaman Data", href: "/proyek/awal/data" }}
+      penjelasanKosong="Ruang kerja ini masih kosong. Kamu bisa langsung mencoba dengan data contoh di browser tanpa masuk akun, atau mengunggah berkas CSV sendiri."
+      langkahBerikutnya="Klik Coba dengan data contoh untuk memuat data pelanggan sintetis di browser ini, atau buka halaman Data untuk mengunggah berkas CSV dan mengetik tabel manual."
+      aksiUtama={{
+        label: "Coba dengan data contoh",
+        href: "/proyek/awal/data?contoh=1",
+      }}
+      aksiSekunder={{ label: "Buka halaman Data", href: "/proyek/awal/data" }}
     />
   );
 }

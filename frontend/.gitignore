@@ -40,6 +40,7 @@ yarn-error.log*
 /public/racik-mesin.json
 /public/mesin-worker.mjs
 /public/racik-mesin-manifest.json
+/public/contoh-pelanggan.csv
 
 # typescript
 *.tsbuildinfo

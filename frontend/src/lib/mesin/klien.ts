@@ -174,15 +174,17 @@ export class KlienMesin {
     sumber: File | ArrayBuffer,
     desimal: "." | "," = ".",
   ): Promise<HasilBaca> {
-    const bufferAsli =
-      sumber instanceof ArrayBuffer ? sumber : await sumber.arrayBuffer();
-
-    if (bufferAsli.byteLength > BATAS_UKURAN_FILE_BYTE) {
+    const ukuran =
+      sumber instanceof ArrayBuffer ? sumber.byteLength : sumber.size;
+    if (ukuran > BATAS_UKURAN_FILE_BYTE) {
       throw new GalatMesin(
         "file_terlalu_besar",
         "Ukuran berkas melebihi batas 10 MB.",
       );
     }
+
+    const bufferAsli =
+      sumber instanceof ArrayBuffer ? sumber : await sumber.arrayBuffer();
 
     // Selalu salin agar buffer milik pemanggil tetap utuh untuk pembacaan ulang setelah batal().
     const bufferTransfer = bufferAsli.slice(0);
@@ -210,17 +212,22 @@ export class KlienMesin {
       return this.kirim<HasilPeriksaKontrak>("periksaKontrak", { kontrak });
     }
 
-    const bufferAsli =
+    const ukuran =
       sumberBaru instanceof ArrayBuffer
-        ? sumberBaru
-        : await sumberBaru.arrayBuffer();
+        ? sumberBaru.byteLength
+        : sumberBaru.size;
 
-    if (bufferAsli.byteLength > BATAS_UKURAN_FILE_BYTE) {
+    if (ukuran > BATAS_UKURAN_FILE_BYTE) {
       throw new GalatMesin(
         "file_terlalu_besar",
         "Ukuran berkas melebihi batas 10 MB.",
       );
     }
+
+    const bufferAsli =
+      sumberBaru instanceof ArrayBuffer
+        ? sumberBaru
+        : await sumberBaru.arrayBuffer();
 
     const bufferTransfer = bufferAsli.slice(0);
     return this.kirim<HasilPeriksaKontrak>(

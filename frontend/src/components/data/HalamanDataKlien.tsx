@@ -1,0 +1,1307 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { EditorTabelManual } from "@/components/data/EditorTabelManual";
+import { KlienMesin } from "@/lib/mesin/klien";
+import { BATAS_UKURAN_FILE_BYTE } from "@/lib/mesin/konstanta";
+import {
+  DAFTAR_TIPE_KOLOM,
+  GalatMesin,
+  type HasilProfil,
+  type NilaiSel,
+  type PratinjauTabel,
+  type ProgresWorker,
+  type TipeKolom,
+} from "@/lib/mesin/tipe";
+import {
+  GalatPenyimpanan,
+  daftarVersi,
+  hapusSemuaVersiProyek,
+  hitungSha256,
+  perbaruiKoreksiTipe,
+  simpanVersiBaru,
+  type AsalData,
+  type VersiDataset,
+} from "@/lib/penyimpanan/indexeddb";
+
+const URL_CONTOH_CSV =
+  process.env.NEXT_PUBLIC_URL_CONTOH_CSV ?? "/contoh-pelanggan.csv";
+
+const LABEL_TIPE: Record<TipeKolom, string> = {
+  teks: "teks",
+  bilangan_bulat: "bilangan bulat",
+  desimal: "desimal",
+  tanggal: "tanggal",
+  boolean: "boolean",
+  kategori: "kategori",
+};
+
+const LABEL_ASAL: Record<AsalData, string> = {
+  contoh: "Data contoh",
+  unggah: "Unggah CSV",
+  manual: "Input manual",
+};
+
+interface PratinjauTertunda {
+  namaFile: string;
+  desimal: "." | ",";
+  asal: AsalData;
+  sha256: string;
+  versiMesin: string;
+  bytes: ArrayBuffer;
+  profil: HasilProfil;
+  pratinjau: PratinjauTabel;
+}
+
+type TargetUlangi =
+  | { jenis: "versi"; target: VersiDataset }
+  | {
+      jenis: "kandidat";
+      opsi: {
+        namaFile: string;
+        bytes: ArrayBuffer;
+        desimal: "." | ",";
+        asal: AsalData;
+        langsungSimpan: boolean;
+        daftarSaatIni: VersiDataset[];
+      };
+    }
+  | { jenis: "contoh" };
+
+interface PropsHalamanDataKlien {
+  proyekId: string;
+  muatContohOtomatis?: boolean;
+}
+
+function formatAngka(nilai: number, digit = 1): string {
+  return nilai.toLocaleString("id-ID", {
+    maximumFractionDigits: digit,
+  });
+}
+
+function formatSel(nilai: NilaiSel): string {
+  if (nilai === null || nilai === undefined) {
+    return "";
+  }
+  if (typeof nilai === "boolean") {
+    return nilai ? "true" : "false";
+  }
+  return String(nilai);
+}
+
+function formatWaktu(iso: string): string {
+  const tanggal = new Date(iso);
+  if (Number.isNaN(tanggal.getTime())) {
+    return iso;
+  }
+  return tanggal.toLocaleString("id-ID", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+}
+
+function hitungTotalKosong(profil: HasilProfil): number {
+  return profil.kolom.reduce((acc, k) => acc + k.kosong, 0);
+}
+
+export function HalamanDataKlien({
+  proyekId,
+  muatContohOtomatis = false,
+}: PropsHalamanDataKlien) {
+  const klienRef = useRef<KlienMesin | null>(null);
+  const versiMesinRef = useRef<string>("0.1.0");
+  const generasiRef = useRef<number>(0);
+  const inputFileRef = useRef<HTMLInputElement>(null);
+  const ulangiTargetRef = useRef<TargetUlangi | null>(null);
+  const sudahCobaAutoContohRef = useRef<boolean>(false);
+  const pakaiDataContohRef = useRef<
+    ((daftarAcuan?: VersiDataset[]) => Promise<void>) | null
+  >(null);
+
+  const [daftar, setDaftar] = useState<VersiDataset[]>([]);
+  const [versiAktifId, setVersiAktifId] = useState<string | null>(null);
+  const [versiDiWorkerId, setVersiDiWorkerId] = useState<string | null>(null);
+  const [pratinjauTertunda, setPratinjauTertunda] =
+    useState<PratinjauTertunda | null>(null);
+  const [modeManual, setModeManual] = useState<boolean>(false);
+  const [desimal, setDesimal] = useState<"." | ",">(".");
+
+  const [memuatAwal, setMemuatAwal] = useState<boolean>(true);
+  const [sedangProses, setSedangProses] = useState<boolean>(false);
+  const [progresMesin, setProgresMesin] = useState<ProgresWorker | null>(null);
+  const [galatMuatMesin, setGalatMuatMesin] = useState<string>("");
+  const [galatAksi, setGalatAksi] = useState<string>("");
+  const [infoPesan, setInfoPesan] = useState<string>("");
+  const [galatPenyimpanan, setGalatPenyimpanan] = useState<string>("");
+  const [konfirmasiHapus, setKonfirmasiHapus] = useState<boolean>(false);
+
+  const versiAktif =
+    daftar.find((item) => item.id === versiAktifId) ?? null;
+
+  useEffect(() => {
+    return () => {
+      klienRef.current?.tutup();
+      klienRef.current = null;
+    };
+  }, []);
+
+  function ambilKlien(): KlienMesin {
+    if (!klienRef.current) {
+      klienRef.current = new KlienMesin();
+    }
+    return klienRef.current;
+  }
+
+  const pastikanMesinSiap = useCallback(
+    async (generasi: number): Promise<KlienMesin | null> => {
+      const klien = ambilKlien();
+      if (klien.siap) {
+        return klien;
+      }
+
+      setGalatMuatMesin("");
+      setProgresMesin({
+        tahap: "muat",
+        pesan: "Menyiapkan mesin Python di browser...",
+      });
+
+      const hasilMuat = await klien.muat((p) => {
+        if (generasi === generasiRef.current) {
+          setProgresMesin(p);
+        }
+      });
+
+      if (generasi !== generasiRef.current) {
+        return null;
+      }
+
+      versiMesinRef.current = hasilMuat.versi.racik_mesin;
+      setProgresMesin(null);
+      return klien;
+    },
+    [],
+  );
+
+  const muatVersiKeWorker = useCallback(
+    async (target: VersiDataset): Promise<void> => {
+      const generasi = ++generasiRef.current;
+      setSedangProses(true);
+      setGalatAksi("");
+      setGalatMuatMesin("");
+
+      try {
+        const klien = await pastikanMesinSiap(generasi);
+        if (!klien || generasi !== generasiRef.current) {
+          return;
+        }
+
+        const hasilBaca = await klien.baca(target.bytes, target.desimal);
+        if (generasi !== generasiRef.current) {
+          return;
+        }
+
+        const hasilProfil = await klien.profil();
+        if (generasi !== generasiRef.current) {
+          return;
+        }
+
+        setDaftar((prev) =>
+          prev.map((v) =>
+            v.id === target.id
+              ? { ...v, profil: hasilProfil, pratinjau: hasilBaca.pratinjau }
+              : v,
+          ),
+        );
+        setVersiAktifId(target.id);
+        setVersiDiWorkerId(target.id);
+      } catch (err) {
+        if (generasi !== generasiRef.current) {
+          return;
+        }
+        if (err instanceof GalatMesin && err.kode === "gagal_muat_pyodide") {
+          setGalatMuatMesin(err.message);
+          ulangiTargetRef.current = { jenis: "versi", target };
+        } else if (err instanceof GalatMesin) {
+          setGalatAksi(err.message);
+        } else {
+          setGalatAksi("Gagal memuat versi data ke mesin browser.");
+        }
+      } finally {
+        if (generasi === generasiRef.current) {
+          setSedangProses(false);
+          setProgresMesin(null);
+        }
+      }
+    },
+    [pastikanMesinSiap],
+  );
+
+  const prosesKandidatCsv = useCallback(
+    async (opsi: {
+      namaFile: string;
+      bytes: ArrayBuffer;
+      desimal: "." | ",";
+      asal: AsalData;
+      langsungSimpan: boolean;
+      daftarSaatIni: VersiDataset[];
+    }): Promise<void> => {
+      const generasi = ++generasiRef.current;
+      setSedangProses(true);
+      setGalatAksi("");
+      setInfoPesan("");
+      setGalatMuatMesin("");
+
+      try {
+        const sha256 = await hitungSha256(opsi.bytes);
+        if (generasi !== generasiRef.current) {
+          return;
+        }
+
+        const duplikat = opsi.daftarSaatIni.find(
+          (v) => v.sha256 === sha256 && v.desimal === opsi.desimal,
+        );
+        if (duplikat) {
+          setInfoPesan(
+            `Berkas dan pilihan desimal ini sama dengan Versi ${duplikat.nomor} (${duplikat.namaFile}). Tidak membuat versi kembar.`,
+          );
+          setPratinjauTertunda(null);
+          setModeManual(false);
+          setSedangProses(false);
+          if (duplikat.id !== versiAktifId || versiDiWorkerId !== duplikat.id) {
+            await muatVersiKeWorker(duplikat);
+          }
+          return;
+        }
+
+        const klien = await pastikanMesinSiap(generasi);
+        if (!klien || generasi !== generasiRef.current) {
+          return;
+        }
+
+        const hasilBaca = await klien.baca(opsi.bytes, opsi.desimal);
+        if (generasi !== generasiRef.current) {
+          return;
+        }
+
+        const hasilProfil = await klien.profil();
+        if (generasi !== generasiRef.current) {
+          return;
+        }
+
+        const kandidat: PratinjauTertunda = {
+          namaFile: opsi.namaFile,
+          desimal: opsi.desimal,
+          asal: opsi.asal,
+          sha256,
+          versiMesin: versiMesinRef.current,
+          bytes: opsi.bytes.slice(0),
+          profil: hasilProfil,
+          pratinjau: hasilBaca.pratinjau,
+        };
+
+        if (opsi.langsungSimpan) {
+          try {
+            const tersimpan = await simpanVersiBaru({
+              proyekId,
+              namaFile: kandidat.namaFile,
+              desimal: kandidat.desimal,
+              asal: kandidat.asal,
+              waktuDibuat: new Date().toISOString(),
+              sha256: kandidat.sha256,
+              versiMesin: kandidat.versiMesin,
+              bytes: kandidat.bytes,
+              profil: kandidat.profil,
+              pratinjau: kandidat.pratinjau,
+              koreksiTipe: {},
+            });
+            if (generasi !== generasiRef.current) {
+              return;
+            }
+            setGalatPenyimpanan("");
+            setDaftar((prev) => [...prev, tersimpan]);
+            setVersiAktifId(tersimpan.id);
+            setVersiDiWorkerId(tersimpan.id);
+            setPratinjauTertunda(null);
+            setModeManual(false);
+            setInfoPesan(
+              `Data contoh dimuat dan disimpan sebagai Versi ${tersimpan.nomor}.`,
+            );
+          } catch (errIdb) {
+            if (generasi !== generasiRef.current) {
+              return;
+            }
+            const pesanIdb =
+              errIdb instanceof GalatPenyimpanan
+                ? errIdb.message
+                : "Gagal menyimpan data ke browser.";
+            setGalatPenyimpanan(pesanIdb);
+            setPratinjauTertunda(kandidat);
+          }
+        } else {
+          setPratinjauTertunda(kandidat);
+          setModeManual(false);
+        }
+      } catch (err) {
+        if (generasi !== generasiRef.current) {
+          return;
+        }
+        if (err instanceof GalatMesin && err.kode === "gagal_muat_pyodide") {
+          setGalatMuatMesin(err.message);
+          ulangiTargetRef.current = { jenis: "kandidat", opsi };
+        } else if (err instanceof GalatMesin) {
+          setGalatAksi(err.message);
+        } else {
+          setGalatAksi("Gagal membaca berkas CSV. Coba periksa isi berkasnya.");
+        }
+      } finally {
+        if (generasi === generasiRef.current) {
+          setSedangProses(false);
+          setProgresMesin(null);
+        }
+      }
+    },
+    [
+      muatVersiKeWorker,
+      pastikanMesinSiap,
+      proyekId,
+      versiAktifId,
+      versiDiWorkerId,
+    ],
+  );
+
+  const pakaiDataContoh = useCallback(
+    async (daftarAcuan?: VersiDataset[]): Promise<void> => {
+      setGalatAksi("");
+      setInfoPesan("");
+      setGalatMuatMesin("");
+      setSedangProses(true);
+
+      const jalankan = async () => {
+        const respon = await fetch(URL_CONTOH_CSV);
+        if (!respon.ok) {
+          setGalatAksi("Gagal mengambil data contoh pelanggan.csv.");
+          setSedangProses(false);
+          return;
+        }
+        const buffer = await respon.arrayBuffer();
+        await prosesKandidatCsv({
+          namaFile: "pelanggan.csv",
+          bytes: buffer,
+          desimal: ".",
+          asal: "contoh",
+          langsungSimpan: true,
+          daftarSaatIni: daftarAcuan ?? daftar,
+        });
+      };
+
+      ulangiTargetRef.current = { jenis: "contoh" };
+      try {
+        await jalankan();
+      } catch {
+        setGalatAksi("Gagal mengambil data contoh. Periksa koneksi lalu coba lagi.");
+        setSedangProses(false);
+      }
+    },
+    [daftar, prosesKandidatCsv],
+  );
+
+  useEffect(() => {
+    pakaiDataContohRef.current = pakaiDataContoh;
+  }, [pakaiDataContoh]);
+
+  useEffect(() => {
+    let aktif = true;
+
+    async function bacaLokal(): Promise<void> {
+      setMemuatAwal(true);
+      try {
+        const semua = await daftarVersi(proyekId);
+        if (!aktif) {
+          return;
+        }
+        setGalatPenyimpanan("");
+        setDaftar(semua);
+        if (semua.length > 0) {
+          const terbaru = semua[semua.length - 1];
+          setVersiAktifId(terbaru.id);
+          void muatVersiKeWorker(terbaru);
+        } else if (muatContohOtomatis && !sudahCobaAutoContohRef.current) {
+          sudahCobaAutoContohRef.current = true;
+          void pakaiDataContohRef.current?.([]);
+        }
+      } catch (err) {
+        if (!aktif) {
+          return;
+        }
+        const pesan =
+          err instanceof GalatPenyimpanan
+            ? err.message
+            : "Gagal membaca penyimpanan lokal browser.";
+        setGalatPenyimpanan(pesan);
+      } finally {
+        if (aktif) {
+          setMemuatAwal(false);
+        }
+      }
+    }
+
+    void bacaLokal();
+    return () => {
+      aktif = false;
+    };
+  }, [muatContohOtomatis, muatVersiKeWorker, proyekId]);
+
+  async function tanganiPilihFile(file: File | null): Promise<void> {
+    if (!file) {
+      return;
+    }
+
+    setGalatAksi("");
+    setInfoPesan("");
+
+    // Tolak file di atas 10 MB langsung dari File.size sebelum membaca isinya.
+    if (file.size > BATAS_UKURAN_FILE_BYTE) {
+      setGalatAksi(
+        "Ukuran berkas melebihi batas 10 MB. Pilih berkas CSV yang lebih kecil.",
+      );
+      if (inputFileRef.current) {
+        inputFileRef.current.value = "";
+      }
+      return;
+    }
+
+    const bytes = await file.arrayBuffer();
+    if (inputFileRef.current) {
+      inputFileRef.current.value = "";
+    }
+
+    const desimalDipilih = desimal;
+    const opsiKandidat = {
+      namaFile: file.name,
+      bytes,
+      desimal: desimalDipilih,
+      asal: "unggah" as const,
+      langsungSimpan: false,
+      daftarSaatIni: daftar,
+    };
+    ulangiTargetRef.current = { jenis: "kandidat", opsi: opsiKandidat };
+
+    await prosesKandidatCsv(opsiKandidat);
+  }
+
+  async function tanganiPratinjauManual(
+    namaFile: string,
+    csvTeks: string,
+  ): Promise<void> {
+    const encoded = new TextEncoder().encode(csvTeks);
+    const bytes = encoded.buffer.slice(
+      encoded.byteOffset,
+      encoded.byteOffset + encoded.byteLength,
+    );
+
+    const opsiKandidat = {
+      namaFile,
+      bytes,
+      desimal: "." as const,
+      asal: "manual" as const,
+      langsungSimpan: false,
+      daftarSaatIni: daftar,
+    };
+    ulangiTargetRef.current = { jenis: "kandidat", opsi: opsiKandidat };
+
+    await prosesKandidatCsv(opsiKandidat);
+  }
+
+  async function simpanPratinjau(): Promise<void> {
+    if (!pratinjauTertunda) {
+      return;
+    }
+    setGalatAksi("");
+    setInfoPesan("");
+    setSedangProses(true);
+
+    try {
+      const duplikat = daftar.find(
+        (v) =>
+          v.sha256 === pratinjauTertunda.sha256 &&
+          v.desimal === pratinjauTertunda.desimal,
+      );
+      if (duplikat) {
+        setInfoPesan(
+          `Berkas dan pilihan desimal ini sama dengan Versi ${duplikat.nomor}. Tidak membuat versi kembar.`,
+        );
+        setPratinjauTertunda(null);
+        setSedangProses(false);
+        await muatVersiKeWorker(duplikat);
+        return;
+      }
+
+      const tersimpan = await simpanVersiBaru({
+        proyekId,
+        namaFile: pratinjauTertunda.namaFile,
+        desimal: pratinjauTertunda.desimal,
+        asal: pratinjauTertunda.asal,
+        waktuDibuat: new Date().toISOString(),
+        sha256: pratinjauTertunda.sha256,
+        versiMesin: pratinjauTertunda.versiMesin,
+        bytes: pratinjauTertunda.bytes,
+        profil: pratinjauTertunda.profil,
+        pratinjau: pratinjauTertunda.pratinjau,
+        koreksiTipe: {},
+      });
+
+      setGalatPenyimpanan("");
+      setDaftar((prev) => [...prev, tersimpan]);
+      setVersiAktifId(tersimpan.id);
+      setVersiDiWorkerId(tersimpan.id);
+      setPratinjauTertunda(null);
+      setInfoPesan(
+        `Versi ${tersimpan.nomor} (${tersimpan.namaFile}) berhasil disimpan di browser ini.`,
+      );
+    } catch (err) {
+      const pesan =
+        err instanceof GalatPenyimpanan
+          ? err.message
+          : "Gagal menyimpan versi baru ke browser.";
+      setGalatPenyimpanan(pesan);
+    } finally {
+      setSedangProses(false);
+    }
+  }
+
+  async function batalPratinjau(): Promise<void> {
+    setPratinjauTertunda(null);
+    setGalatAksi("");
+    setInfoPesan("Pratinjau dibatalkan. Kembali ke versi sebelumnya.");
+    if (versiAktif) {
+      await muatVersiKeWorker(versiAktif);
+    }
+  }
+
+  async function ubahKoreksiTipe(
+    namaKolom: string,
+    tipeBaru: TipeKolom,
+  ): Promise<void> {
+    if (!versiAktif) {
+      return;
+    }
+
+    const tebakanMesin = versiAktif.profil.kolom.find(
+      (k) => k.nama === namaKolom,
+    )?.tipe;
+
+    const koreksiBaru: Partial<Record<string, TipeKolom>> = {
+      ...versiAktif.koreksiTipe,
+    };
+    if (tipeBaru === tebakanMesin) {
+      delete koreksiBaru[namaKolom];
+    } else {
+      koreksiBaru[namaKolom] = tipeBaru;
+    }
+
+    try {
+      const diperbarui = await perbaruiKoreksiTipe(versiAktif.id, koreksiBaru);
+      setGalatPenyimpanan("");
+      setDaftar((prev) =>
+        prev.map((item) => (item.id === diperbarui.id ? diperbarui : item)),
+      );
+      setInfoPesan(
+        `Koreksi tipe untuk kolom ${namaKolom} disimpan sebagai metadata (isi data tidak diubah).`,
+      );
+    } catch (err) {
+      const pesan =
+        err instanceof GalatPenyimpanan
+          ? err.message
+          : "Gagal menyimpan koreksi tipe ke browser.";
+      setGalatPenyimpanan(pesan);
+    }
+  }
+
+  async function hapusDataLokal(): Promise<void> {
+    setGalatAksi("");
+    setInfoPesan("");
+    setSedangProses(true);
+    generasiRef.current += 1;
+
+    try {
+      await hapusSemuaVersiProyek(proyekId);
+      klienRef.current?.batal();
+      setDaftar([]);
+      setVersiAktifId(null);
+      setVersiDiWorkerId(null);
+      setPratinjauTertunda(null);
+      setKonfirmasiHapus(false);
+      setGalatPenyimpanan("");
+      setInfoPesan("Semua versi data lokal di browser ini telah dihapus.");
+    } catch (err) {
+      const pesan =
+        err instanceof GalatPenyimpanan
+          ? err.message
+          : "Gagal menghapus data lokal.";
+      setGalatPenyimpanan(pesan);
+    } finally {
+      setSedangProses(false);
+    }
+  }
+
+  async function cobaLagiMesin(): Promise<void> {
+    setGalatMuatMesin("");
+    klienRef.current?.batal();
+    const target = ulangiTargetRef.current;
+    if (target?.jenis === "versi") {
+      await muatVersiKeWorker(target.target);
+      return;
+    }
+    if (target?.jenis === "kandidat") {
+      await prosesKandidatCsv(target.opsi);
+      return;
+    }
+    if (target?.jenis === "contoh") {
+      await pakaiDataContoh();
+      return;
+    }
+    const generasi = ++generasiRef.current;
+    setSedangProses(true);
+    try {
+      await pastikanMesinSiap(generasi);
+    } catch (err) {
+      if (err instanceof GalatMesin) {
+        setGalatMuatMesin(err.message);
+      } else {
+        setGalatMuatMesin("Gagal memuat mesin Python di browser.");
+      }
+    } finally {
+      setSedangProses(false);
+      setProgresMesin(null);
+    }
+  }
+
+  return (
+    <section aria-labelledby="judul-layar-data" className="min-w-0">
+      <header className="mb-[18px] flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1
+            id="judul-layar-data"
+            className="m-0 mb-1.5 text-[28px] leading-[1.15] font-semibold tracking-[-0.03em] text-teks"
+          >
+            Data
+          </h1>
+          <p className="m-0 max-w-[64ch] text-[14px] text-redup">
+            Unggah berkas CSV, ketik tabel manual, atau coba dengan data contoh.
+            Berkas diolah di browser dan tidak dikirim ke server.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <label className="inline-flex cursor-pointer items-center rounded-tombol border border-lime bg-lime px-[14px] py-[9px] text-[14px] font-medium text-tinta hover:brightness-95 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-lime">
+            <span>Unggah CSV</span>
+            <input
+              ref={inputFileRef}
+              type="file"
+              accept=".csv,text/csv"
+              disabled={sedangProses}
+              data-testid="input-unggah-csv"
+              onChange={(e) => void tanganiPilihFile(e.target.files?.[0] ?? null)}
+              className="sr-only"
+            />
+          </label>
+
+          <button
+            type="button"
+            disabled={sedangProses}
+            data-testid="tombol-data-contoh"
+            onClick={() => void pakaiDataContoh()}
+            className="rounded-tombol border border-garis bg-naik px-[14px] py-[9px] text-[14px] font-medium text-teks hover:border-[#4a5047] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            Pakai data contoh
+          </button>
+
+          <button
+            type="button"
+            disabled={sedangProses}
+            data-testid="tombol-mode-manual"
+            onClick={() => setModeManual((prev) => !prev)}
+            className="rounded-tombol border border-garis bg-naik px-[14px] py-[9px] text-[14px] font-medium text-teks hover:border-[#4a5047] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {modeManual ? "Tutup input manual" : "Ketik manual"}
+          </button>
+        </div>
+      </header>
+
+      <div className="grid min-w-0 gap-3">
+        {/* Status lokasi penyimpanan dan pilihan desimal */}
+        <div
+          data-testid="status-lokasi"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-panel bg-panel px-[18px] py-3.5"
+        >
+          <div className="min-w-0">
+            {galatPenyimpanan ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-buruk">
+                  <span className="inline-block h-2 w-2 rounded-[2px] bg-buruk" />
+                  Gagal menyimpan ke browser
+                </span>
+                <span
+                  data-testid="galat-penyimpanan"
+                  className="text-[13px] text-buruk"
+                >
+                  {galatPenyimpanan}
+                </span>
+              </div>
+            ) : daftar.length > 0 ? (
+              <div>
+                <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-baik">
+                    <span className="inline-block h-2 w-2 rounded-[2px] bg-baik" />
+                    Tersimpan di browser ini
+                  </span>
+                  <span className="text-redup">Mode coba tanpa akun</span>
+                </div>
+                <p className="mt-1 mb-0 text-[12px] text-redup">
+                  Data bisa hilang jika data browser dihapus. Penyimpanan cloud
+                  masih mati.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-redup">
+                    <span className="inline-block h-2 w-2 rounded-[2px] bg-redup" />
+                    Belum ada data tersimpan
+                  </span>
+                  <span className="text-redup">Mode coba tanpa akun</span>
+                </div>
+                <p className="mt-1 mb-0 text-[12px] text-redup">
+                  Berkas yang disimpan akan tersimpan di browser ini dan bisa
+                  hilang jika data browser dihapus. Penyimpanan cloud masih
+                  mati.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-[13px] text-redup">
+              <span>Tanda desimal CSV</span>
+              <select
+                value={desimal}
+                disabled={sedangProses}
+                data-testid="pilih-desimal"
+                onChange={(e) => setDesimal(e.target.value as "." | ",")}
+                className="rounded-tombol border border-garis bg-naik px-2.5 py-1.5 text-[13px] text-teks"
+              >
+                <option value=".">Titik (.)</option>
+                <option value=",">Koma (,)</option>
+              </select>
+            </label>
+
+            {daftar.length > 0 && !konfirmasiHapus && (
+              <button
+                type="button"
+                disabled={sedangProses}
+                data-testid="tombol-hapus-data"
+                onClick={() => setKonfirmasiHapus(true)}
+                className="rounded-tombol border border-garis bg-naik px-3 py-1.5 text-[13px] font-medium text-buruk hover:border-buruk disabled:opacity-45"
+              >
+                Hapus data lokal
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Konfirmasi hapus */}
+        {konfirmasiHapus && (
+          <div
+            role="alertdialog"
+            aria-label="Konfirmasi hapus data lokal"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-buruk bg-panel px-[18px] py-3.5"
+          >
+            <p className="m-0 text-[13px] text-teks">
+              Hapus semua versi data proyek ini dari browser? Tindakan ini tidak
+              dapat dibatalkan.
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                data-testid="tombol-konfirmasi-hapus"
+                onClick={() => void hapusDataLokal()}
+                className="rounded-tombol border border-buruk bg-buruk px-3 py-1.5 text-[13px] font-medium text-tinta"
+              >
+                Ya, hapus semua
+              </button>
+              <button
+                type="button"
+                onClick={() => setKonfirmasiHapus(false)}
+                className="rounded-tombol border border-garis bg-naik px-3 py-1.5 text-[13px] font-medium text-teks"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Progres pemuatan mesin */}
+        {(progresMesin || sedangProses) && (
+          <div
+            role="status"
+            data-testid="panel-progres-mesin"
+            className="rounded-panel border border-garis bg-panel px-[18px] py-3.5 text-[13px] text-teks"
+          >
+            <span className="font-medium text-lime">Memproses: </span>
+            <span data-testid="teks-progres-mesin">
+              {progresMesin?.pesan ?? "Membaca dan membuat profil data..."}
+            </span>
+          </div>
+        )}
+
+        {/* Galat pemuatan mesin dengan tombol Coba lagi */}
+        {galatMuatMesin && (
+          <div
+            role="alert"
+            data-testid="panel-galat-mesin"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-buruk bg-panel px-[18px] py-3.5"
+          >
+            <p className="m-0 text-[13px] text-buruk">{galatMuatMesin}</p>
+            <button
+              type="button"
+              data-testid="tombol-coba-lagi-mesin"
+              onClick={() => void cobaLagiMesin()}
+              className="rounded-tombol border border-lime bg-lime px-3 py-1.5 text-[13px] font-medium text-tinta"
+            >
+              Coba lagi
+            </button>
+          </div>
+        )}
+
+        {/* Galat aksi CSV atau pesan info */}
+        {galatAksi && (
+          <div
+            role="alert"
+            data-testid="galat-aksi-data"
+            className="rounded-panel border border-buruk bg-panel px-[18px] py-3.5 text-[13px] text-buruk"
+          >
+            {galatAksi}
+          </div>
+        )}
+
+        {infoPesan && (
+          <div
+            role="status"
+            data-testid="info-pesan-data"
+            className="rounded-panel border border-garis bg-panel px-[18px] py-3.5 text-[13px] text-teks"
+          >
+            {infoPesan}
+          </div>
+        )}
+
+        {/* Editor input manual */}
+        {modeManual && (
+          <EditorTabelManual
+            sedangProses={sedangProses}
+            onPratinjau={(namaFile, csvTeks) =>
+              void tanganiPratinjauManual(namaFile, csvTeks)
+            }
+            onTutup={() => setModeManual(false)}
+          />
+        )}
+
+        {/* Pratinjau sebelum disimpan (tidak mengganti versi aktif) */}
+        {pratinjauTertunda && (
+          <div
+            data-testid="panel-pratinjau-tertunda"
+            className="min-w-0 rounded-panel border border-lime bg-panel p-[18px]"
+          >
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="m-0 text-[15px] font-semibold text-teks">
+                  Pratinjau sebelum disimpan: {pratinjauTertunda.namaFile}
+                </h2>
+                <p className="mt-1 mb-0 text-[13px] text-redup">
+                  {formatAngka(pratinjauTertunda.profil.baris, 0)} baris,{" "}
+                  {pratinjauTertunda.profil.jumlah_kolom} kolom, desimal{" "}
+                  {pratinjauTertunda.desimal === "," ? "koma (,)" : "titik (.)"}
+                  . Versi aktif belum berubah sampai kamu menekan Simpan.
+                </p>
+                <p className="mt-1 mb-0 text-[12px] text-redup">
+                  SHA-256:{" "}
+                  <code className="text-teks">
+                    {pratinjauTertunda.sha256.slice(0, 16)}
+                  </code>
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={sedangProses}
+                  data-testid="tombol-simpan-versi"
+                  onClick={() => void simpanPratinjau()}
+                  className="rounded-tombol border border-lime bg-lime px-[14px] py-[9px] text-[14px] font-medium text-tinta hover:brightness-95 disabled:opacity-45"
+                >
+                  Simpan sebagai versi baru
+                </button>
+                <button
+                  type="button"
+                  disabled={sedangProses}
+                  data-testid="tombol-batal-pratinjau"
+                  onClick={() => void batalPratinjau()}
+                  className="rounded-tombol border border-garis bg-naik px-[14px] py-[9px] text-[14px] font-medium text-teks hover:border-[#4a5047]"
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Tabel pratinjau sebelum disimpan"
+              className="max-w-full overflow-x-auto rounded-isi border border-garis bg-bidang"
+            >
+              <table className="w-full border-collapse text-[13px]">
+                <thead>
+                  <tr className="border-b border-garis text-left text-redup">
+                    {pratinjauTertunda.pratinjau.kolom.map((k) => (
+                      <th
+                        key={k}
+                        className="px-2.5 py-2 font-medium whitespace-nowrap"
+                      >
+                        {k}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {pratinjauTertunda.pratinjau.baris.slice(0, 15).map((r, ri) => (
+                    <tr
+                      key={`prat-${ri}`}
+                      className="border-b border-garis last:border-0"
+                    >
+                      {r.map((sel, ci) => (
+                        <td
+                          key={`prat-${ri}-${ci}`}
+                          className="px-2.5 py-2 whitespace-pre-wrap"
+                        >
+                          {sel === null ? (
+                            <span className="text-awas">kosong</span>
+                          ) : (
+                            formatSel(sel)
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Keadaan memuat awal atau keadaan kosong */}
+        {memuatAwal ? (
+          <div className="rounded-panel bg-panel p-[18px] text-[14px] text-redup">
+            Memeriksa data tersimpan di browser ini...
+          </div>
+        ) : !versiAktif ? (
+          <div
+            data-testid="keadaan-kosong-data"
+            className="rounded-panel bg-panel p-[18px]"
+          >
+            <h2 className="m-0 mb-3 text-[15px] font-semibold text-teks">
+              Belum ada berkas data
+            </h2>
+            <p className="m-0 max-w-[64ch] text-[14px] text-redup">
+              Pilih berkas CSV dari laptopmu, ketik tabel manual, atau langsung
+              klik Pakai data contoh untuk mencoba dengan data pelanggan
+              sintetis tanpa perlu masuk akun.
+            </p>
+            <div className="mt-4 rounded-isi border border-garis bg-naik px-[14px] py-3 text-[13px] text-redup">
+              Mendukung pemisah koma, titik koma, dan tab, pilihan desimal titik
+              atau koma, hingga 10 MB dan 50.000 baris.
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Ringkasan angka dari mesin/profil() */}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="rounded-panel bg-panel p-[18px]">
+                <div
+                  data-testid="stat-baris"
+                  className="text-[26px] leading-[1.2] font-semibold tracking-[-0.03em] text-teks"
+                >
+                  {formatAngka(versiAktif.profil.baris, 0)}
+                </div>
+                <div className="text-[13px] text-redup">Baris</div>
+              </div>
+
+              <div className="rounded-panel bg-panel p-[18px]">
+                <div
+                  data-testid="stat-kolom"
+                  className="text-[26px] leading-[1.2] font-semibold tracking-[-0.03em] text-teks"
+                >
+                  {formatAngka(versiAktif.profil.jumlah_kolom, 0)}
+                </div>
+                <div className="text-[13px] text-redup">Kolom</div>
+              </div>
+
+              <div className="rounded-panel bg-panel p-[18px]">
+                <div
+                  data-testid="stat-kosong"
+                  className="text-[26px] leading-[1.2] font-semibold tracking-[-0.03em] text-teks"
+                >
+                  {formatAngka(hitungTotalKosong(versiAktif.profil), 0)}
+                </div>
+                <div className="text-[13px] text-redup">Sel kosong</div>
+              </div>
+
+              <div className="rounded-panel bg-panel p-[18px]">
+                <div
+                  data-testid="stat-duplikat"
+                  className="text-[26px] leading-[1.2] font-semibold tracking-[-0.03em] text-teks"
+                >
+                  {formatAngka(versiAktif.profil.duplikat, 0)}
+                </div>
+                <div className="text-[13px] text-redup">Baris kembar</div>
+              </div>
+            </div>
+
+            {/* Riwayat versi data */}
+            <div
+              data-testid="panel-versi-data"
+              className="min-w-0 rounded-panel bg-panel p-[18px]"
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="m-0 text-[15px] font-semibold text-teks">
+                  Versi data ({daftar.length})
+                </h2>
+                <span
+                  data-testid="versi-aktif-info"
+                  className="text-[12px] text-redup"
+                >
+                  Aktif: Versi {versiAktif.nomor} ({versiAktif.namaFile})
+                </span>
+              </div>
+
+              <div className="grid gap-2">
+                {daftar.map((versi) => {
+                  const aktif = versi.id === versiAktif.id;
+                  return (
+                    <button
+                      key={versi.id}
+                      type="button"
+                      disabled={sedangProses}
+                      data-testid={`versi-item-${versi.nomor}`}
+                      data-sha256={versi.sha256}
+                      aria-current={aktif ? "true" : undefined}
+                      onClick={() => void muatVersiKeWorker(versi)}
+                      className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-isi border px-3.5 py-2.5 text-left text-[13px] transition-colors ${
+                        aktif
+                          ? "border-lime bg-naik text-teks"
+                          : "border-garis bg-bidang text-redup hover:border-[#4a5047] hover:text-teks"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-medium text-teks">
+                          Versi {versi.nomor}: {versi.namaFile}
+                        </div>
+                        <div className="mt-0.5 text-[12px] text-redup">
+                          {LABEL_ASAL[versi.asal]} | desimal{" "}
+                          {versi.desimal === "," ? "koma (,)" : "titik (.)"} |{" "}
+                          {formatAngka(versi.profil.baris, 0)} baris | mesin v
+                          {versi.versiMesin} | {formatWaktu(versi.waktuDibuat)}
+                        </div>
+                      </div>
+                      <div className="text-right text-[12px] text-redup">
+                        <div title={versi.sha256}>
+                          SHA-256: {versi.sha256.slice(0, 12)}
+                        </div>
+                        {aktif && (
+                          <div className="text-lime">
+                            {versiDiWorkerId === versi.id
+                              ? "Aktif dan siap di mesin"
+                              : "Aktif"}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Profil tiap kolom dan koreksi tipe */}
+            <div
+              data-testid="panel-profil-kolom"
+              className="min-w-0 rounded-panel bg-panel p-[18px]"
+            >
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="m-0 text-[15px] font-semibold text-teks">
+                  Profil kolom
+                </h2>
+                <p className="m-0 text-[12px] text-redup">
+                  Koreksi tipe disimpan sebagai metadata dan belum mengubah isi
+                  data.
+                </p>
+              </div>
+
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Tabel profil kolom"
+                className="max-w-full overflow-x-auto"
+              >
+                <table className="w-full border-collapse text-[13px]">
+                  <thead>
+                    <tr className="border-b border-garis text-left text-redup">
+                      <th className="px-2 py-2 font-medium whitespace-nowrap">
+                        Kolom
+                      </th>
+                      <th className="px-2 py-2 font-medium whitespace-nowrap">
+                        Tipe
+                      </th>
+                      <th className="px-2 py-2 text-right font-medium whitespace-nowrap">
+                        Kosong
+                      </th>
+                      <th className="px-2 py-2 text-right font-medium whitespace-nowrap">
+                        Unik
+                      </th>
+                      <th className="px-2 py-2 font-medium whitespace-nowrap">
+                        Ringkasan
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {versiAktif.profil.kolom.map((k) => {
+                      const tipeEfektif =
+                        versiAktif.koreksiTipe[k.nama] ?? k.tipe;
+                      const dikoreksi = Boolean(versiAktif.koreksiTipe[k.nama]);
+                      const ringkasan =
+                        k.min !== undefined && k.maks !== undefined
+                          ? `min ${formatAngka(k.min, 2)}, maks ${formatAngka(k.maks, 2)}, rata-rata ${k.rata_rata !== undefined ? formatAngka(k.rata_rata, 2) : "-"}, pencilan ${k.pencilan ?? 0}`
+                          : k.teratas
+                            ? Object.entries(k.teratas)
+                                .slice(0, 3)
+                                .map(([v, n]) => `${v} (${n})`)
+                                .join(", ")
+                            : "";
+
+                      return (
+                        <tr
+                          key={k.nama}
+                          data-testid={`profil-kolom-${k.nama}`}
+                          className="border-b border-garis last:border-0"
+                        >
+                          <td className="px-2 py-2 font-medium whitespace-nowrap text-teks">
+                            {k.nama}
+                          </td>
+                          <td className="px-2 py-2 whitespace-nowrap">
+                            <div className="flex items-center gap-2">
+                              <select
+                                aria-label={`Tipe kolom ${k.nama}`}
+                                data-testid={`pilih-tipe-${k.nama}`}
+                                value={tipeEfektif}
+                                onChange={(e) =>
+                                  void ubahKoreksiTipe(
+                                    k.nama,
+                                    e.target.value as TipeKolom,
+                                  )
+                                }
+                                className="rounded-tombol border border-garis bg-naik px-2 py-1 text-[13px] text-teks"
+                              >
+                                {DAFTAR_TIPE_KOLOM.map((opsi) => (
+                                  <option key={opsi} value={opsi}>
+                                    {LABEL_TIPE[opsi]}
+                                  </option>
+                                ))}
+                              </select>
+                              {dikoreksi && (
+                                <span
+                                  data-testid={`tanda-koreksi-${k.nama}`}
+                                  className="text-[12px] text-awas"
+                                >
+                                  dikoreksi
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-2 py-2 text-right whitespace-nowrap text-teks">
+                            {k.kosong} ({k.kosong_persen}%)
+                          </td>
+                          <td className="px-2 py-2 text-right whitespace-nowrap text-teks">
+                            {formatAngka(k.unik, 0)}
+                          </td>
+                          <td className="px-2 py-2 whitespace-nowrap text-redup">
+                            {ringkasan}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Pratinjau isi data versi aktif */}
+            <div
+              data-testid="panel-pratinjau-aktif"
+              className="min-w-0 rounded-panel bg-panel p-[18px]"
+            >
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="m-0 text-[15px] font-semibold text-teks">
+                  {versiAktif.namaFile}
+                </h2>
+                <span className="text-[12px] text-redup">
+                  Menampilkan {versiAktif.pratinjau.baris.length} dari{" "}
+                  {formatAngka(versiAktif.pratinjau.total_baris, 0)} baris
+                </span>
+              </div>
+
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Tabel pratinjau data aktif"
+                className="max-w-full overflow-x-auto"
+              >
+                <table className="w-full border-collapse text-[13px]">
+                  <thead>
+                    <tr className="border-b border-garis text-left text-redup">
+                      {versiAktif.pratinjau.kolom.map((k) => (
+                        <th
+                          key={k}
+                          className="px-2 py-2 font-medium whitespace-nowrap"
+                        >
+                          {k}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {versiAktif.pratinjau.baris.map((row, rIdx) => (
+                      <tr
+                        key={`aktif-${rIdx}`}
+                        className="border-b border-garis last:border-0"
+                      >
+                        {row.map((sel, cIdx) => (
+                          <td
+                            key={`aktif-${rIdx}-${cIdx}`}
+                            className="px-2 py-2 whitespace-pre-wrap text-teks"
+                          >
+                            {sel === null ? (
+                              <span className="text-awas">kosong</span>
+                            ) : (
+                              formatSel(sel)
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

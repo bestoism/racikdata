@@ -7,6 +7,12 @@ import ts from "typescript";
 const dirSkrip = path.dirname(fileURLToPath(import.meta.url));
 const akarFrontend = path.resolve(dirSkrip, "..");
 const sumberMesin = path.resolve(akarFrontend, "..", "mesin", "racik_mesin");
+const sumberContohCsv = path.resolve(
+  akarFrontend,
+  "..",
+  "contoh-data",
+  "pelanggan.csv",
+);
 const sumberKonstanta = path.resolve(
   akarFrontend,
   "src",
@@ -24,6 +30,11 @@ const sumberWorker = path.resolve(
 
 const tujuanBundel = path.resolve(akarFrontend, "public", "racik-mesin.json");
 const tujuanWorker = path.resolve(akarFrontend, "public", "mesin-worker.mjs");
+const tujuanContohCsv = path.resolve(
+  akarFrontend,
+  "public",
+  "contoh-pelanggan.csv",
+);
 const tujuanManifest = path.resolve(
   akarFrontend,
   "public",
@@ -31,7 +42,7 @@ const tujuanManifest = path.resolve(
 );
 
 function hitungHashPendek(isi) {
-  return crypto.createHash("sha256").update(isi, "utf8").digest("hex").slice(0, 12);
+  return crypto.createHash("sha256").update(isi).digest("hex").slice(0, 12);
 }
 
 function kumpulkanBerkasPython(dirSekarang, awalanRelatif, hasil) {
@@ -115,7 +126,7 @@ if (!fs.existsSync(sumberMesin)) {
   process.exit(1);
 }
 
-for (const berkasWajib of [sumberKonstanta, sumberWorker]) {
+for (const berkasWajib of [sumberKonstanta, sumberWorker, sumberContohCsv]) {
   if (!fs.existsSync(berkasWajib)) {
     console.error(`Berkas sumber tidak ditemukan: ${berkasWajib}`);
     process.exit(1);
@@ -168,10 +179,16 @@ pastikanMandiri(isiWorkerMandiri);
 const hashWorker = hitungHashPendek(isiWorkerMandiri);
 const urlWorker = `/mesin-worker.mjs?v=${hashWorker}`;
 
-// 3. Tulis hasil kemasan dan manifest hash
+// 3. Salin contoh-data/pelanggan.csv tanpa duplikasi manual
+const isiContohBytes = fs.readFileSync(sumberContohCsv);
+const hashContoh = hitungHashPendek(isiContohBytes);
+const urlContohCsv = `/contoh-pelanggan.csv?v=${hashContoh}`;
+
+// 4. Tulis hasil kemasan dan manifest hash
 fs.mkdirSync(path.dirname(tujuanBundel), { recursive: true });
 fs.writeFileSync(tujuanBundel, isiBundelJson, "utf8");
 fs.writeFileSync(tujuanWorker, isiWorkerMandiri, "utf8");
+fs.copyFileSync(sumberContohCsv, tujuanContohCsv);
 fs.writeFileSync(
   tujuanManifest,
   `${JSON.stringify(
@@ -179,8 +196,10 @@ fs.writeFileSync(
       versiMesin: versi,
       hashMesin,
       hashWorker,
+      hashContoh,
       urlBundel,
       urlWorker,
+      urlContohCsv,
     },
     null,
     2,
@@ -189,5 +208,5 @@ fs.writeFileSync(
 );
 
 console.log(
-  `Berhasil mengemas ${daftarJalur.length} berkas racik_mesin (v${versi}, hash ${hashMesin}) dan mesin-worker.mjs (hash ${hashWorker}).`,
+  `Berhasil mengemas ${daftarJalur.length} berkas racik_mesin (v${versi}, hash ${hashMesin}), mesin-worker.mjs (hash ${hashWorker}), dan contoh-pelanggan.csv (hash ${hashContoh}).`,
 );

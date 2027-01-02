@@ -28,10 +28,30 @@ def test_baca_csv_titik_koma_dan_desimal_koma():
     assert d["nilai"].tolist() == [1.5, 2.5]
 
 
-@pytest.mark.parametrize("isi", [b"", b"a,b\n", b"a,a \n1,2\n"])
+@pytest.mark.parametrize("isi", [b"", b"a,b\n", b"a,a \n1,2\n", b"a,b\n1,2,\n3,4,\n", b"a,b\n1,2\n3,4,5\n"])
 def test_baca_csv_menolak_file_rusak(isi):
     with pytest.raises(DataTidakSah):
         baca_csv(isi)
+
+
+def test_baca_csv_menjaga_nol_di_depan_dan_angka():
+    csv_teks = "hp,kode,kosong_kode,nol,desimal\n081234567890,007,,0,0.5\n081299998888,008,009,0,1.25\n"
+    d = baca_csv(csv_teks.encode())
+    assert d["hp"].tolist() == ["081234567890", "081299998888"]
+    assert d["kode"].tolist() == ["007", "008"]
+    assert pd.isna(d.loc[0, "kosong_kode"])
+    assert d.loc[1, "kosong_kode"] == "009"
+    assert pd.api.types.is_numeric_dtype(d["nol"])
+    assert d["nol"].tolist() == [0, 0]
+    assert pd.api.types.is_numeric_dtype(d["desimal"])
+    assert d["desimal"].tolist() == [0.5, 1.25]
+
+    p = {k["nama"]: k for k in profil(d)["kolom"]}
+    assert p["hp"]["tipe"] in ("teks", "kategori")
+    assert p["kode"]["tipe"] in ("teks", "kategori")
+    assert p["kosong_kode"]["kosong"] == 1
+    assert p["nol"]["tipe"] == "bilangan_bulat"
+    assert p["desimal"]["tipe"] == "desimal"
 
 
 def test_profil(df):

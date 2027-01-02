@@ -5,6 +5,7 @@ import type { NextConfig } from "next";
 interface ManifestKemasan {
   urlWorker?: string;
   urlBundel?: string;
+  urlContohCsv?: string;
 }
 
 function bacaManifestKemasan(): ManifestKemasan {
@@ -42,6 +43,7 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_URL_WORKER_MESIN: manifest.urlWorker ?? "/mesin-worker.mjs",
     NEXT_PUBLIC_URL_BUNDEL_MESIN: manifest.urlBundel ?? "/racik-mesin.json",
+    NEXT_PUBLIC_URL_CONTOH_CSV: manifest.urlContohCsv ?? "/contoh-pelanggan.csv",
   },
   turbopack: {
     rules: {

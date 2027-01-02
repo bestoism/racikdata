@@ -1,14 +1,21 @@
-import { KeadaanKosong } from "@/components/KeadaanKosong";
+import { HalamanDataKlien } from "@/components/data/HalamanDataKlien";
 
-export default function HalamanData() {
+interface PropsHalamanData {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ contoh?: string }>;
+}
+
+export default async function HalamanData({
+  params,
+  searchParams,
+}: PropsHalamanData) {
+  const { id } = await params;
+  const query = await searchParams;
+
   return (
-    <KeadaanKosong
-      judulLayar="Data"
-      deskripsiLayar="Unggah berkas CSV atau ketik tabel langsung. Berkas diolah di browser dan tidak dikirim ke server kecuali kamu memilih menyimpannya."
-      judulKosong="Belum ada berkas data"
-      penjelasanKosong="Tambahkan data tabel untuk melihat pratinjau isi, tipe tiap kolom, nilai kosong, dan baris kembar."
-      langkahBerikutnya="Fitur unggah CSV dan profil data di browser akan dipasang pada tahap berikutnya."
-      labelAksiTertunda="Unggah CSV"
+    <HalamanDataKlien
+      proyekId={id}
+      muatContohOtomatis={query.contoh === "1"}
     />
   );
 }
